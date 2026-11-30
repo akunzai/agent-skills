@@ -80,10 +80,31 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
+resolve_codexbar_config() {
+  if [[ -n "${CODEXBAR_CONFIG:-}" ]]; then
+    printf '%s\n' "$CODEXBAR_CONFIG"
+    return
+  fi
+  local xdg_config legacy_config
+  if [[ -n "${XDG_CONFIG_HOME:-}" && "$XDG_CONFIG_HOME" == /* ]]; then
+    xdg_config="$XDG_CONFIG_HOME/codexbar/config.json"
+  else
+    xdg_config="$HOME/.config/codexbar/config.json"
+  fi
+  legacy_config="$HOME/.codexbar/config.json"
+  if [[ -f "$xdg_config" ]]; then
+    printf '%s\n' "$xdg_config"
+  elif [[ -f "$legacy_config" ]]; then
+    printf '%s\n' "$legacy_config"
+  else
+    printf '%s\n' "$xdg_config"
+  fi
+}
+
 plugin_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 runtime_dir="$data_home/codexbar-quota-handoff/scripts"
 state_dir="$state_home/codexbar-quota-handoff"
-codexbar_config="$HOME/.codexbar/config.json"
+codexbar_config="$(resolve_codexbar_config)"
 flag_writer="$runtime_dir/codexbar-quota-flag.sh"
 providers=()
 tmp_config=""

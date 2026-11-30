@@ -32,7 +32,28 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 1
 fi
 
-codexbar_config="$HOME/.codexbar/config.json"
+resolve_codexbar_config() {
+  if [[ -n "${CODEXBAR_CONFIG:-}" ]]; then
+    printf '%s\n' "$CODEXBAR_CONFIG"
+    return
+  fi
+  local xdg_config legacy_config
+  if [[ -n "${XDG_CONFIG_HOME:-}" && "$XDG_CONFIG_HOME" == /* ]]; then
+    xdg_config="$XDG_CONFIG_HOME/codexbar/config.json"
+  else
+    xdg_config="$HOME/.config/codexbar/config.json"
+  fi
+  legacy_config="$HOME/.codexbar/config.json"
+  if [[ -f "$xdg_config" ]]; then
+    printf '%s\n' "$xdg_config"
+  elif [[ -f "$legacy_config" ]]; then
+    printf '%s\n' "$legacy_config"
+  else
+    printf '%s\n' "$xdg_config"
+  fi
+}
+
+codexbar_config="$(resolve_codexbar_config)"
 grok_hook="$HOME/.grok/hooks/codexbar-quota-handoff.json"
 grok_script="$HOME/.grok/hooks/codexbar-quota-reminder.sh"
 marketplace_cmd=(grok plugin marketplace remove akunzai-agent-skills)

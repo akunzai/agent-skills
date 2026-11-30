@@ -11,6 +11,7 @@ fail() {
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+unset CODEXBAR_CONFIG
 
 STUB_BIN="$TMP_DIR/stub-bin"
 mkdir -p "$STUB_BIN"
@@ -40,7 +41,7 @@ EOF
 
 OUTPUT="$(
   PATH="$STUB_BIN:/usr/bin:/bin" HOME="$FAKE_HOME" \
-    XDG_DATA_HOME="$FAKE_HOME/xdg-data" bash "$SCRIPT"
+    XDG_CONFIG_HOME="$FAKE_HOME/.config" XDG_DATA_HOME="$FAKE_HOME/xdg-data" bash "$SCRIPT"
 )"
 [ ! -e "$FAKE_HOME/.grok/hooks/codexbar-quota-handoff.json" ] \
   || fail "owned Grok global hook was not removed"
@@ -61,6 +62,21 @@ case "$OUTPUT" in
   *"Re-run with --yes"*) fail "without grok on PATH, should not offer --yes (got: $OUTPUT)" ;;
 esac
 
+# --- grok rule removal also works for $XDG_CONFIG_HOME/codexbar/config.json ---
+XDG_HOME="$TMP_DIR/xdg-home"
+mkdir -p "$XDG_HOME/.config/codexbar"
+cat >"$XDG_HOME/.config/codexbar/config.json" <<'EOF'
+{"hooks":{"enabled":true,"events":[
+  {"id":"agent-skills-codexbar-quota-handoff-antigravity","provider":"antigravity"},
+  {"id":"agent-skills-codexbar-quota-handoff-grok","provider":"grok"}
+]}}
+EOF
+PATH="$STUB_BIN:/usr/bin:/bin" HOME="$XDG_HOME" XDG_CONFIG_HOME="$XDG_HOME/.config" \
+  bash "$SCRIPT" >/dev/null
+XDG_IDS="$(jq -r '.hooks.events[].id' "$XDG_HOME/.config/codexbar/config.json")"
+[ "$XDG_IDS" = "agent-skills-codexbar-quota-handoff-antigravity" ] \
+  || fail "remove-grok did not remove grok rule from XDG CodexBar config, got: $XDG_IDS"
+
 # --- grok on PATH without --yes prints the command and does not run it ---
 GROK_BIN="$TMP_DIR/grok-bin"
 mkdir -p "$GROK_BIN"
@@ -73,7 +89,7 @@ STUB
 chmod +x "$GROK_BIN/grok"
 PRINT_HOME="$TMP_DIR/print-home"
 mkdir -p "$PRINT_HOME"
-OUTPUT="$(PATH="$GROK_BIN:$STUB_BIN:/usr/bin:/bin" HOME="$PRINT_HOME" bash "$SCRIPT")"
+OUTPUT="$(PATH="$GROK_BIN:$STUB_BIN:/usr/bin:/bin" HOME="$PRINT_HOME" XDG_CONFIG_HOME="$PRINT_HOME/.config" bash "$SCRIPT")"
 [ ! -s "$GROK_LOG" ] || fail "without --yes, grok CLI should not be invoked"
 case "$OUTPUT" in
   *"Re-run with --yes"*) ;;
@@ -84,7 +100,7 @@ esac
 : >"$GROK_LOG"
 YES_HOME="$TMP_DIR/yes-home"
 mkdir -p "$YES_HOME"
-PATH="$GROK_BIN:$STUB_BIN:/usr/bin:/bin" HOME="$YES_HOME" bash "$SCRIPT" --yes >/dev/null
+PATH="$GROK_BIN:$STUB_BIN:/usr/bin:/bin" HOME="$YES_HOME" XDG_CONFIG_HOME="$YES_HOME/.config" bash "$SCRIPT" --yes >/dev/null
 [ "$(cat "$GROK_LOG")" = "plugin marketplace remove akunzai-agent-skills" ] \
   || fail "--yes should run grok plugin marketplace remove, got: $(cat "$GROK_LOG")"
 
