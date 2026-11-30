@@ -30,7 +30,7 @@ Interactively $action this repository's plugins in supported agent runtimes.
 Plugin state is detected before any change.
 
 Options:
-  --runtime <name>  Limit $action to claude, codex, or copilot
+  --runtime <name>  Limit $action to antigravity (agy), claude, codex, or copilot
   --plugin <name>   Limit $action to one marketplace plugin, or all
   --scope <scope>   Claude Code scope: user (default), project, or local
   --local           Register this checkout instead of akunzai/agent-skills
@@ -62,7 +62,7 @@ while [[ $# -gt 0 ]]; do
       exit 0
       ;;
     --runtime)
-      runtime="${2:?--runtime requires claude, codex, or copilot}"
+      runtime="${2:?--runtime requires antigravity, claude, codex, or copilot}"
       shift 2
       ;;
     --runtime=*)
@@ -129,8 +129,11 @@ if [[ ! -f "$marketplace_json" ]]; then
   echo "ERROR: marketplace manifest not found: $marketplace_json" >&2
   exit 66
 fi
-if [[ -n "$runtime" && "$runtime" != "claude" && "$runtime" != "codex" && "$runtime" != "copilot" ]]; then
-  echo "ERROR: unsupported runtime '$runtime' (expected claude, codex, or copilot)." >&2
+case "$runtime" in
+  agy) runtime="antigravity" ;;
+esac
+if [[ -n "$runtime" && "$runtime" != "antigravity" && "$runtime" != "claude" && "$runtime" != "codex" && "$runtime" != "copilot" ]]; then
+  echo "ERROR: unsupported runtime '$runtime' (expected antigravity, claude, codex, or copilot)." >&2
   exit 64
 fi
 if [[ "$scope" != "user" && "$scope" != "project" && "$scope" != "local" ]]; then
@@ -231,18 +234,73 @@ fi
 
 runtime_label() {
   case "$1" in
+    antigravity) echo "Antigravity CLI" ;;
     claude) echo "Claude Code" ;;
     codex) echo "Codex CLI" ;;
     copilot) echo "GitHub Copilot CLI" ;;
   esac
 }
 
+runtime_bin() {
+  case "$1" in
+    antigravity) echo "agy" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+plugin_source_path() {
+  jq -r --arg name "$1" '.plugins[] | select(.name == $name) | .source' "$marketplace_json"
+}
+
+plugin_display_id() {
+  if [[ "$runtime" == "antigravity" ]]; then
+    printf '%s\n' "$1"
+  else
+    printf '%s@%s\n' "$1" "$marketplace_name"
+  fi
+}
+
 # Runtime command contracts are intentionally kept in these adapters. The plan
 # does not parse status output and does not branch on runtime for catalog
 # filter or upgrade. Current authoritative references:
+# - Antigravity CLI: agy plugin install/uninstall/list (root plugin.json)
 # - Claude Code: https://code.claude.com/docs/en/plugin-marketplaces
 # - Codex: https://developers.openai.com/codex/developer-commands?surface=cli#cli-codex-plugin-marketplace
 # - Copilot CLI: https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-marketplace
+antigravity_target() {
+  local name="${1%@*}"
+  local rel
+  rel="$(plugin_source_path "$name")"
+  rel="${rel#./}"
+  if [[ "$marketplace_source" == "$repo_root" ]]; then
+    printf '%s/%s\n' "$repo_root" "$rel"
+  else
+    printf 'https://github.com/%s/tree/main/%s\n' "$marketplace_source" "$rel"
+  fi
+}
+antigravity_list_plugins() { agy plugin list --json 2>/dev/null || echo '[]'; }
+antigravity_load_status() { antigravity_installed_output="$(antigravity_list_plugins)"; }
+antigravity_is_installed() {
+  local name="${1%@*}"
+  jq -e --arg name "$name" 'any(.[]; .name == $name)' \
+    <<<"$antigravity_installed_output" >/dev/null 2>&1
+}
+antigravity_marketplace_registered() { true; }
+antigravity_supports_plugin() {
+  local source_path="$2"
+  [[ -f "$repo_root/${source_path#./}/plugin.json" ]]
+}
+antigravity_add_marketplace() { :; }
+antigravity_refresh_marketplace() { :; }
+antigravity_install_plugin() { agy plugin install "$(antigravity_target "$1")"; }
+antigravity_upgrade_notice() { :; }
+antigravity_upgrade_summary() { :; }
+antigravity_upgrade_plugin() {
+  local name="${1%@*}"
+  echo "  upgrading $name"
+  agy plugin install "$(antigravity_target "$1")"
+}
+antigravity_uninstall_plugin() { agy plugin uninstall "${1%@*}"; }
 claude_list_plugins() { claude plugin list --json 2>/dev/null || echo '[]'; }
 claude_list_marketplaces() { claude plugin marketplace list --json 2>/dev/null || echo '[]'; }
 claude_load_status() {
@@ -317,7 +375,10 @@ EOF
 }
 claude_supports_plugin() { true; }
 claude_add_marketplace() { claude plugin marketplace add "$marketplace_source"; }
-claude_refresh_marketplace() { claude plugin marketplace update "$marketplace_name"; }
+claude_refresh_marketplace() {
+  echo "  refreshing marketplace: $marketplace_name"
+  claude plugin marketplace update "$marketplace_name"
+}
 claude_install_plugin() { claude plugin install "$1" --scope "$scope" --yes; }
 claude_upgrade_notice() { :; }
 claude_upgrade_summary() { :; }
@@ -351,7 +412,10 @@ codex_supports_plugin() {
     "$repo_root/.agents/plugins/marketplace.json" >/dev/null 2>&1
 }
 codex_add_marketplace() { codex plugin marketplace add "$marketplace_source"; }
-codex_refresh_marketplace() { codex plugin marketplace upgrade "$marketplace_name"; }
+codex_refresh_marketplace() {
+  echo "  refreshing marketplace: $marketplace_name"
+  codex plugin marketplace upgrade "$marketplace_name"
+}
 codex_install_plugin() { codex plugin add "$1"; }
 codex_upgrade_notice() {
   echo "  Note: Codex upgrades the full $marketplace_name marketplace snapshot."
@@ -372,7 +436,10 @@ copilot_is_installed() { [[ "$copilot_installed_output" == *"$1"* ]]; }
 copilot_marketplace_registered() { [[ "$copilot_marketplace_output" == *"$marketplace_name"* ]]; }
 copilot_supports_plugin() { true; }
 copilot_add_marketplace() { copilot plugin marketplace add "$marketplace_source"; }
-copilot_refresh_marketplace() { copilot plugin marketplace update "$marketplace_name"; }
+copilot_refresh_marketplace() {
+  echo "  refreshing marketplace: $marketplace_name"
+  copilot plugin marketplace update "$marketplace_name"
+}
 copilot_install_plugin() { copilot plugin install "$1"; }
 copilot_upgrade_notice() { :; }
 copilot_upgrade_summary() { :; }
@@ -405,13 +472,13 @@ if [[ -z "$runtime" ]]; then
   fi
 
   available_runtimes=()
-  for candidate in claude codex copilot; do
-    if command -v "$candidate" >/dev/null 2>&1; then
+  for candidate in antigravity claude codex copilot; do
+    if command -v "$(runtime_bin "$candidate")" >/dev/null 2>&1; then
       available_runtimes+=("$candidate")
     fi
   done
   if [[ ${#available_runtimes[@]} -eq 0 ]]; then
-    echo "ERROR: none of claude, codex, or copilot were found on PATH." >&2
+    echo "ERROR: none of agy, claude, codex, or copilot were found on PATH." >&2
     exit 69
   fi
 
@@ -432,8 +499,9 @@ if [[ -z "$runtime" ]]; then
   runtime="${available_runtimes[reply - 1]}"
 fi
 
-if ! command -v "$runtime" >/dev/null 2>&1; then
-  echo "ERROR: $runtime CLI not found on PATH." >&2
+runtime_cli="$(runtime_bin "$runtime")"
+if ! command -v "$runtime_cli" >/dev/null 2>&1; then
+  echo "ERROR: $runtime_cli CLI not found on PATH." >&2
   exit 69
 fi
 
@@ -442,8 +510,7 @@ for name in "${plugins[@]}"; do
   if is_windows && [[ "$action" != "uninstall" && "$name" == "codexbar-quota-handoff" ]]; then
     continue
   fi
-  source_path="$(jq -r --arg name "$name" \
-    '.plugins[] | select(.name == $name) | .source' "$marketplace_json")"
+  source_path="$(plugin_source_path "$name")"
   if runtime_call supports_plugin "$name" "$source_path"; then
     compatible_plugins+=("$name")
   fi
@@ -518,7 +585,7 @@ for name in ${selected_plugins[@]+"${selected_plugins[@]}"}; do
   case "$action" in
     install)
       if [[ "$installed" == true ]]; then
-        echo "  already installed: $name@$marketplace_name"
+        echo "  already installed: $(plugin_display_id "$name")"
         if [[ "$name" == "codexbar-quota-handoff" ]]; then
           # CodexBar may have dropped its hook rules; reconcile them.
           echo "  checking codexbar-quota-handoff host integration..."
@@ -537,7 +604,7 @@ for name in ${selected_plugins[@]+"${selected_plugins[@]}"}; do
       if [[ "$installed" == true ]]; then
         target_plugins+=("$name")
       else
-        echo "  not installed: $name@$marketplace_name"
+        echo "  not installed: $(plugin_display_id "$name")"
       fi
       ;;
   esac
@@ -569,7 +636,7 @@ case "$action" in
       runtime_call add_marketplace
     fi
     for name in "${target_plugins[@]}"; do
-      echo "  installing $name@$marketplace_name"
+      echo "  installing $(plugin_display_id "$name")"
       runtime_call install_plugin "$name@$marketplace_name"
     done
     ;;
@@ -578,7 +645,6 @@ case "$action" in
       echo "  adding marketplace: $marketplace_source"
       runtime_call add_marketplace
     fi
-    echo "  refreshing marketplace: $marketplace_name"
     runtime_call refresh_marketplace
     runtime_call upgrade_summary
     for name in "${target_plugins[@]}"; do
@@ -587,7 +653,7 @@ case "$action" in
     ;;
   uninstall)
     for name in "${target_plugins[@]}"; do
-      echo "  uninstalling $name@$marketplace_name"
+      echo "  uninstalling $(plugin_display_id "$name")"
       runtime_call uninstall_plugin "$name@$marketplace_name"
     done
     ;;

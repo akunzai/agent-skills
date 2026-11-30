@@ -11,6 +11,7 @@ fail() {
 
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
+unset CODEXBAR_CONFIG
 
 # A stub `codexbar` on PATH: `guard` reports every provider reachable, and
 # nothing else is ever called (claude/grok/codex/copilot/cursor-agent are only
@@ -72,6 +73,7 @@ run_install() {
 
   PATH="$tool_dir:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
     HOME="$fake_home" \
+    XDG_CONFIG_HOME="$fake_home/.config" \
     XDG_DATA_HOME="$fake_home/xdg-data" \
     XDG_STATE_HOME="$fake_home/xdg-state" \
     bash "$SCRIPT" "${setup_args[@]+"${setup_args[@]}"}"
@@ -178,6 +180,7 @@ mkdir -p "$STRIP_TOOLS"
 ln -s "$TOOL_BIN/claude" "$STRIP_TOOLS/claude"
 PATH="$STRIP_TOOLS:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
   HOME="$STRIP_HOME" \
+  XDG_CONFIG_HOME="$STRIP_HOME/.config" \
   XDG_DATA_HOME="$STRIP_HOME/xdg-data" \
   XDG_STATE_HOME="$STRIP_HOME/xdg-state" \
   bash "$SCRIPT" >/dev/null
@@ -207,6 +210,7 @@ SYMLINK_TOOLS="$TMP_DIR/symlink-tools"
 mkdir -p "$SYMLINK_TOOLS"
 ln -s "$TOOL_BIN/claude" "$SYMLINK_TOOLS/claude"
 PATH="$SYMLINK_TOOLS:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$SYMLINK_HOME" \
+  XDG_CONFIG_HOME="$SYMLINK_HOME/.config" \
   bash "$SCRIPT" >/dev/null
 [ -L "$SYMLINK_HOME/.codexbar/config.json" ] || fail "setup replaced a symlinked CodexBar config"
 [ "$(jq -r '.hooks.events[0].provider' "$SYMLINK_TARGET")" = claude ] \
@@ -218,7 +222,8 @@ run_install "$REPAIR_HOME" claude >/dev/null
 BACKUPS_BEFORE="$(find "$REPAIR_HOME/.codexbar" -name 'config.json.bak.*' | wc -l | tr -d ' ')"
 run_install_again() {
   PATH="$TMP_DIR/tools-repair:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
-    HOME="$REPAIR_HOME" XDG_DATA_HOME="$REPAIR_HOME/xdg-data" \
+    HOME="$REPAIR_HOME" XDG_CONFIG_HOME="$REPAIR_HOME/.config" \
+    XDG_DATA_HOME="$REPAIR_HOME/xdg-data" \
     XDG_STATE_HOME="$REPAIR_HOME/xdg-state" bash "$SCRIPT"
 }
 mkdir -p "$TMP_DIR/tools-repair"
@@ -237,14 +242,71 @@ run_install "$RT_HOME" claude codex copilot --runtime claude >/dev/null
 [ "$(configured_providers "$RT_HOME")" = "claude" ] \
   || fail "--runtime claude should configure only claude, got: $(configured_providers "$RT_HOME")"
 REMOVE="$ROOT_DIR/plugins/codexbar-quota-handoff/scripts/remove-host.sh"
-PATH="$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$RT_HOME" XDG_DATA_HOME="$RT_HOME/xdg-data" \
-  XDG_STATE_HOME="$RT_HOME/xdg-state" bash "$REMOVE" --runtime codex >/dev/null
+PATH="$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$RT_HOME" XDG_CONFIG_HOME="$RT_HOME/.config" \
+  XDG_DATA_HOME="$RT_HOME/xdg-data" XDG_STATE_HOME="$RT_HOME/xdg-state" bash "$REMOVE" --runtime codex >/dev/null
 [ "$(configured_providers "$RT_HOME")" = "claude" ] || fail "removing codex touched other rules"
 [ -x "$RT_HOME/xdg-data/codexbar-quota-handoff/scripts/codexbar-quota-flag.sh" ] \
   || fail "removing one runtime deleted the shared helper"
-PATH="$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$RT_HOME" XDG_DATA_HOME="$RT_HOME/xdg-data" \
-  XDG_STATE_HOME="$RT_HOME/xdg-state" bash "$REMOVE" --runtime claude >/dev/null
+PATH="$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" HOME="$RT_HOME" XDG_CONFIG_HOME="$RT_HOME/.config" \
+  XDG_DATA_HOME="$RT_HOME/xdg-data" XDG_STATE_HOME="$RT_HOME/xdg-state" bash "$REMOVE" --runtime claude >/dev/null
 [ -z "$(configured_providers "$RT_HOME")" ] || fail "removing claude left rules behind"
 [ ! -e "$RT_HOME/xdg-data/codexbar-quota-handoff" ] || fail "removing the last runtime kept the helper"
+
+# --- modern default ~/.config/codexbar/config.json (XDG unset, or relative XDG ignored) ---
+DEFAULT_XDG_HOME="$TMP_DIR/default-xdg"
+DEFAULT_TOOLS="$TMP_DIR/tools-default-xdg"
+mkdir -p "$DEFAULT_XDG_HOME/.config/codexbar" "$DEFAULT_TOOLS"
+ln -s "$TOOL_BIN/claude" "$DEFAULT_TOOLS/claude"
+echo '{"hooks":{"enabled":false,"events":[]}}' >"$DEFAULT_XDG_HOME/.config/codexbar/config.json"
+env -u XDG_CONFIG_HOME PATH="$DEFAULT_TOOLS:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$DEFAULT_XDG_HOME" XDG_DATA_HOME="$DEFAULT_XDG_HOME/xdg-data" \
+  XDG_STATE_HOME="$DEFAULT_XDG_HOME/xdg-state" bash "$SCRIPT" >/dev/null
+[ "$("$STUB_BIN/jq" -r '.hooks.events[]?.provider' "$DEFAULT_XDG_HOME/.config/codexbar/config.json")" = "claude" ] \
+  || fail "with XDG_CONFIG_HOME unset, expected ~/.config/codexbar/config.json to be updated"
+
+echo '{"hooks":{"enabled":false,"events":[]}}' >"$DEFAULT_XDG_HOME/.config/codexbar/config.json"
+PATH="$DEFAULT_TOOLS:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$DEFAULT_XDG_HOME" XDG_CONFIG_HOME="relative/config" \
+  XDG_DATA_HOME="$DEFAULT_XDG_HOME/xdg-data" XDG_STATE_HOME="$DEFAULT_XDG_HOME/xdg-state" \
+  bash "$SCRIPT" >/dev/null
+[ "$("$STUB_BIN/jq" -r '.hooks.events[]?.provider' "$DEFAULT_XDG_HOME/.config/codexbar/config.json")" = "claude" ] \
+  || fail "with relative XDG_CONFIG_HOME, expected ~/.config/codexbar/config.json to be used"
+
+# --- custom absolute $XDG_CONFIG_HOME/codexbar/config.json ---
+CUSTOM_XDG_HOME="$TMP_DIR/custom-xdg"
+CUSTOM_XDG_CFG="$TMP_DIR/custom-xdg-cfg"
+mkdir -p "$CUSTOM_XDG_CFG/codexbar"
+echo '{"hooks":{"enabled":false,"events":[]}}' >"$CUSTOM_XDG_CFG/codexbar/config.json"
+PATH="$DEFAULT_TOOLS:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$CUSTOM_XDG_HOME" XDG_CONFIG_HOME="$CUSTOM_XDG_CFG" \
+  XDG_DATA_HOME="$CUSTOM_XDG_HOME/xdg-data" XDG_STATE_HOME="$CUSTOM_XDG_HOME/xdg-state" \
+  bash "$SCRIPT" >/dev/null
+[ "$("$STUB_BIN/jq" -r '.hooks.events[]?.provider' "$CUSTOM_XDG_CFG/codexbar/config.json")" = "claude" ] \
+  || fail "with custom XDG_CONFIG_HOME, expected \$XDG_CONFIG_HOME/codexbar/config.json to be updated"
+
+# --- precedence: XDG config wins over legacy ~/.codexbar/config.json when both exist ---
+PRECEDENCE_HOME="$TMP_DIR/precedence"
+mkdir -p "$PRECEDENCE_HOME/.config/codexbar" "$PRECEDENCE_HOME/.codexbar"
+echo '{"hooks":{"enabled":false,"events":[]}}' >"$PRECEDENCE_HOME/.config/codexbar/config.json"
+echo '{"hooks":{"enabled":false,"events":[]}}' >"$PRECEDENCE_HOME/.codexbar/config.json"
+PATH="$DEFAULT_TOOLS:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$PRECEDENCE_HOME" XDG_CONFIG_HOME="$PRECEDENCE_HOME/.config" \
+  XDG_DATA_HOME="$PRECEDENCE_HOME/xdg-data" XDG_STATE_HOME="$PRECEDENCE_HOME/xdg-state" \
+  bash "$SCRIPT" >/dev/null
+[ "$("$STUB_BIN/jq" -r '.hooks.events[]?.provider' "$PRECEDENCE_HOME/.config/codexbar/config.json")" = "claude" ] \
+  || fail "XDG config should be updated when both XDG and legacy configs exist"
+[ "$("$STUB_BIN/jq" '.hooks.events | length' "$PRECEDENCE_HOME/.codexbar/config.json")" -eq 0 ] \
+  || fail "legacy ~/.codexbar/config.json should remain untouched when XDG config exists"
+
+# --- CODEXBAR_CONFIG overrides both XDG and legacy paths ---
+OVERRIDE_PATH="$TMP_DIR/override-codexbar.json"
+echo '{"hooks":{"enabled":false,"events":[]}}' >"$OVERRIDE_PATH"
+PATH="$DEFAULT_TOOLS:$STUB_BIN:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$PRECEDENCE_HOME" XDG_CONFIG_HOME="$PRECEDENCE_HOME/.config" \
+  CODEXBAR_CONFIG="$OVERRIDE_PATH" \
+  XDG_DATA_HOME="$PRECEDENCE_HOME/xdg-data" XDG_STATE_HOME="$PRECEDENCE_HOME/xdg-state" \
+  bash "$SCRIPT" >/dev/null
+[ "$("$STUB_BIN/jq" -r '.hooks.events[]?.provider' "$OVERRIDE_PATH")" = "claude" ] \
+  || fail "CODEXBAR_CONFIG override should be updated"
 
 echo "codexbar-quota-handoff install-providers checks passed"

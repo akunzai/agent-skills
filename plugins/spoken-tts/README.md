@@ -28,7 +28,7 @@ Playback on Linux or Windows needs `mpv` or `ffplay` on PATH
 non-English tag in the user language list (`en-US` then `zh-Hant-TW`
 becomes `zh-TW`).
 
-From the repository root:
+From the repository root (supports Antigravity CLI via `--runtime antigravity` or `--runtime agy`, Claude Code, Codex, and Copilot):
 
 ```bash
 bash scripts/setup.sh --plugin spoken-tts
