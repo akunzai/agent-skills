@@ -16,6 +16,7 @@ cleanup() {
 trap cleanup EXIT
 
 export AGENT_SKILLS_OS="darwin"
+unset CODEXBAR_CONFIG
 
 for script in setup.sh upgrade.sh uninstall.sh manage-plugins.sh; do
   [ -x "$ROOT_DIR/scripts/$script" ] \
@@ -410,6 +411,120 @@ for name in repo-explorer.toml evidence-collector.toml check-runner.toml log-sum
     || fail "Codex uninstall left $name behind"
 done
 
+# --- Antigravity CLI (agy): root plugin.json filter, --runtime agy alias,
+#     remote vs --local install target, XDG CodexBar config, upgrade, uninstall ---
+agy_bin="$tmp_dir/agy-bin"
+agy_home="$tmp_dir/agy-home"
+agy_log="$tmp_dir/agy.log"
+mkdir -p "$agy_bin" "$agy_home/.config/codexbar" "$agy_home/.local/state" "$agy_home/.local/share"
+ln -s "$stub_bin/jq" "$agy_bin/jq"
+ln -s "$stub_bin/codexbar" "$agy_bin/codexbar"
+echo '{"hooks":{"enabled":false,"events":[]}}' >"$agy_home/.config/codexbar/config.json"
+
+cat >"$agy_bin/agy" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$AGY_LOG"
+case "$*" in
+  "plugin list --json")
+    if [[ -n "${AGY_PLUGIN_LIST:-}" ]]; then
+      printf '%s\n' "$AGY_PLUGIN_LIST"
+    else
+      echo '[{"name":"spoken-tts","enabled":true,"version":"1.2.6"}]'
+    fi
+    ;;
+esac
+STUB
+chmod +x "$agy_bin/agy"
+
+# Incompatible plugin (cheap-dev-workers lacks root plugin.json) is rejected.
+set +e
+agy_bad_out=$(PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" \
+  bash "$SCRIPT" --runtime antigravity --plugin cheap-dev-workers --yes 2>&1)
+agy_bad_status=$?
+set -e
+[ "$agy_bad_status" -ne 0 ] || fail "antigravity setup should reject cheap-dev-workers"
+case "$agy_bad_out" in
+  *"unknown or incompatible plugin 'cheap-dev-workers' for antigravity"*) ;;
+  *) fail "antigravity rejection lacked expected message: $agy_bad_out" ;;
+esac
+
+# Interactive selection detects agy, displays Antigravity CLI, skips existing
+# spoken-tts, installs codexbar-quota-handoff remotely, and writes CodexBar XDG rule.
+agy_interactive_out=$(printf '1\nall\ny\n' | PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" \
+  bash "$SCRIPT" --interactive --threshold 0.85) \
+  || fail "interactive Antigravity setup failed"
+case "$agy_interactive_out" in
+  *"1) Antigravity CLI"*) ;;
+  *) fail "interactive setup did not list Antigravity CLI: $agy_interactive_out" ;;
+esac
+case "$agy_interactive_out" in
+  *"cheap-dev-workers"*) fail "Antigravity plugin list should exclude cheap-dev-workers: $agy_interactive_out" ;;
+esac
+grep -qx 'plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/codexbar-quota-handoff' "$agy_log" \
+  || fail "interactive Antigravity setup did not install codexbar-quota-handoff remotely"
+if grep -q 'spoken-tts' "$agy_log"; then
+  fail "interactive Antigravity setup reinstalled existing spoken-tts"
+fi
+jq -e '.hooks.events[] | select(.provider == "antigravity") | .threshold == 0.85' \
+  "$agy_home/.config/codexbar/config.json" >/dev/null \
+  || fail "Antigravity setup did not write quota_low rule into XDG CodexBar config"
+[ ! -e "$agy_home/.codexbar/config.json" ] \
+  || fail "Antigravity setup should not create legacy ~/.codexbar/config.json"
+
+# --runtime agy alias + --local uses local checkout path.
+: >"$agy_log"
+PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" AGY_PLUGIN_LIST='[]' \
+  bash "$SCRIPT" --runtime agy --plugin codexbar-quota-handoff --local --yes >/dev/null \
+  || fail "--runtime agy --local setup failed"
+grep -qx "plugin install $ROOT_DIR/plugins/codexbar-quota-handoff" "$agy_log" \
+  || fail "--runtime agy --local did not install local plugin directory"
+
+# Already-installed codexbar-quota-handoff reconciles dropped rules in XDG CodexBar config.
+echo '{"hooks":{"enabled":true,"events":[]}}' >"$agy_home/.config/codexbar/config.json"
+: >"$agy_log"
+PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" \
+  AGY_PLUGIN_LIST='[{"name":"codexbar-quota-handoff","enabled":true,"version":"2.1.1"}]' \
+  bash "$SCRIPT" --runtime antigravity --plugin codexbar-quota-handoff --yes >/dev/null \
+  || fail "Antigravity reconcile for already-installed codexbar-quota-handoff failed"
+if grep -q '^plugin install' "$agy_log"; then
+  fail "Antigravity reconcile should not reinstall already-installed plugin"
+fi
+jq -e '.hooks.events[] | select(.provider == "antigravity") | .threshold == 0.9' \
+  "$agy_home/.config/codexbar/config.json" >/dev/null \
+  || fail "Antigravity reconcile did not restore dropped XDG CodexBar rule"
+
+# Antigravity upgrade re-runs plugin install with remote URL and refreshes CodexBar rule.
+: >"$agy_log"
+PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" \
+  AGY_PLUGIN_LIST='[{"name":"codexbar-quota-handoff","enabled":true,"version":"2.1.1"}]' \
+  bash "$ROOT_DIR/scripts/upgrade.sh" --runtime antigravity --plugin codexbar-quota-handoff --yes >/dev/null \
+  || fail "Antigravity upgrade failed"
+grep -qx 'plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/codexbar-quota-handoff' "$agy_log" \
+  || fail "Antigravity upgrade did not run remote plugin install"
+
+# Antigravity uninstall removes plugin and removes rule from XDG CodexBar config.
+: >"$agy_log"
+PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" \
+  AGY_PLUGIN_LIST='[{"name":"codexbar-quota-handoff","enabled":true,"version":"2.1.1"}]' \
+  bash "$ROOT_DIR/scripts/uninstall.sh" --runtime antigravity --plugin codexbar-quota-handoff --yes >/dev/null \
+  || fail "Antigravity uninstall failed"
+grep -qx 'plugin uninstall codexbar-quota-handoff' "$agy_log" \
+  || fail "Antigravity uninstall did not call agy plugin uninstall"
+[ "$(jq '.hooks.events | length' "$agy_home/.config/codexbar/config.json")" -eq 0 ] \
+  || fail "Antigravity uninstall did not remove antigravity rule from XDG CodexBar config"
+
 # --- Windows checks: codexbar-quota-handoff is excluded on Windows ---
 set +e
 win_out=$(AGENT_SKILLS_OS="windows" PATH="$stub_bin:/usr/bin:/bin" HOME="$fake_home" \
@@ -428,5 +543,16 @@ AGENT_SKILLS_OS="windows" PATH="$stub_bin:/usr/bin:/bin" HOME="$fake_home" CLAUD
   || fail "Windows setup with --plugin all failed"
 ! grep -q 'codexbar-quota-handoff' "$claude_log" \
   || fail "Windows setup --plugin all should not install codexbar-quota-handoff"
+
+: >"$agy_log"
+AGENT_SKILLS_OS="windows" PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" AGY_PLUGIN_LIST='[]' \
+  bash "$SCRIPT" --runtime antigravity --plugin all --yes >/dev/null \
+  || fail "Windows Antigravity setup with --plugin all failed"
+! grep -q 'codexbar-quota-handoff' "$agy_log" \
+  || fail "Windows Antigravity setup --plugin all should not install codexbar-quota-handoff"
+grep -qx 'plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/spoken-tts' "$agy_log" \
+  || fail "Windows Antigravity setup --plugin all should still install spoken-tts"
 
 echo "plugin setup checks passed"

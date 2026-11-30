@@ -34,7 +34,7 @@ Setup copies the flag-writer helper to
 `${XDG_DATA_HOME:-$HOME/.local/share}/codexbar-quota-handoff/scripts/`, stores
 flags under `${XDG_STATE_HOME:-$HOME/.local/state}/codexbar-quota-handoff/`,
 adds CodexBar rules only for detected agents, and interactively installs the
-plugin into a selected Claude Code, Codex, or Copilot runtime.
+plugin into a selected Antigravity CLI, Claude Code, Codex, or Copilot runtime.
 Already-installed plugins are detected and skipped. Pass `--local` to install
 from this checkout when testing unpublished changes. Non-interactive callers
 select a runtime with `--runtime` and may pass `--yes`.
@@ -48,7 +48,9 @@ bash scripts/upgrade.sh --plugin codexbar-quota-handoff --threshold 0.9
 <details>
 <summary>Antigravity CLI</summary>
 
-Install into Antigravity:
+`bash scripts/setup.sh --plugin codexbar-quota-handoff --runtime antigravity`
+(or `--runtime agy`) installs the plugin and configures the CodexBar
+`quota_low` rule automatically. To install only the plugin manually:
 
 ```bash
 agy plugin install ./plugins/codexbar-quota-handoff

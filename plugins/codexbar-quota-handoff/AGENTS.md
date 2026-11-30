@@ -9,7 +9,8 @@ bash scripts/setup.sh --plugin codexbar-quota-handoff --threshold 0.9
 ```
 
 In a terminal the script interactively installs the plugin into a selected
-Claude Code, Codex, or Copilot runtime, then configures the host integration.
+Antigravity CLI, Claude Code, Codex, or Copilot runtime, then configures the
+host integration.
 It detects and skips an existing plugin install. Pass `--local` to register
 this checkout instead of the published GitHub source, or use `--runtime` and
 `--yes` for non-interactive setup.
