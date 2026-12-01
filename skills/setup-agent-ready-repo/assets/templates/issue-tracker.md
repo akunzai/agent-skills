@@ -29,6 +29,24 @@ Write issue titles and descriptions in **<language>**.
 
 Use a concise descriptive title with no Conventional Commit prefix.
 
+## Verify before filing
+
+A ticket that says how the system behaves today states only what its filer
+checked. That covers a bug, a report of existing behaviour, and the
+current-state part of a feature request ("there is no X today").
+
+- Reproduce it, confirm it with a test, or at least read the code it cites
+  yourself. A claim from another agent, a subagent, a review or a scanner
+  is a lead until you have done one of these; it overstates or misreads
+  often enough that filing it unchecked costs the reader more than it saves.
+- Say which one you did: reproduced (with the steps), confirmed by a test,
+  or read in the code only. A finding read in the code only says it was not
+  reproduced and goes to triage (`docs/agents/triage-labels.md` when the
+  repo has one).
+- Write impact and severity as observed. Anything beyond that, such as how
+  many users it reaches, data loss, or a security consequence, is marked as
+  inference or left out.
+
 ## Description shape
 
 1. Open with what a product manager or a new engineer would observe: the

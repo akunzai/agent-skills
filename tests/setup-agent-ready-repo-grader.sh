@@ -63,6 +63,10 @@ Write issue titles and descriptions in **Traditional Chinese** (`繁體中文`).
 
 Use the `gh` CLI: `gh issue create --title "..." --body "..."`.
 
+## Verify before filing
+
+Reproduce it, confirm it with a test, or read the code it cites yourself.
+
 ## Description shape
 
 Close with a collapsed technical section:
