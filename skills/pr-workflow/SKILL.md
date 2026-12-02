@@ -85,7 +85,7 @@ text capture in a fenced block of its own under its Before or After label.
 
 For a running-app capture of more than a step or two, hand a named
 `evidence-collector` the scenario (entrypoint, fixtures, steps, expected
-observations); on Cursor CLI keep it in primary. Judge the captures, mask
+observations); on Grok Build (formerly Cursor CLI) keep it in primary. Judge the captures, mask
 flagged regions, then `--attach`.
 
 ### Create PR

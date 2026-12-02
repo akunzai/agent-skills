@@ -34,7 +34,7 @@ From the repository root (supports Antigravity CLI via `--runtime antigravity` o
 bash scripts/setup.sh --plugin spoken-tts
 ```
 
-Or enable `spoken` from this marketplace in Claude Code, Copilot, or Cursor.
+Or enable `spoken` from this marketplace in Claude Code, Copilot, or Grok Build (formerly Cursor).
 Codex uses `.agents/plugins/marketplace.json`.
 Antigravity CLI installs via:
 ```bash

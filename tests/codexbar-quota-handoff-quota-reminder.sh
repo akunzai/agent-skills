@@ -73,7 +73,7 @@ run_reminder() {
   shift 3
   local extra_env=("$@")
   # Drop host-detection vars from the calling environment (this test itself
-  # may run under Copilot/Codex/Cursor) so the default case is Claude unless
+  # may run under Copilot/Codex/Grok Build) so the default case is Claude unless
   # extra_env puts them back.
   (cd "$work" && env -u ANTIGRAVITY_AGENT -u ANTIGRAVITY_CONVERSATION_ID -u COPILOT_CLI -u PLUGIN_ROOT -u CLAUDE_CONFIG_DIR -u CODEX_HOME \
     "${extra_env[@]+"${extra_env[@]}"}" HOME="$home" CODEXBAR_QUOTA_FLAG_PATH="$flag_path" "$SCRIPT")
