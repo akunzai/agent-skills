@@ -35,9 +35,15 @@ mise run lint
 The two marketplace manifests (`.claude-plugin/`, `.agents/plugins/`) must
 continue to resolve to this shared plugin root; Copilot reuses the
 Claude one, so there is no third. Grok Build is not a supported plugin
-runtime: do not add `.grok-plugin/`. Configure removes leftover
-`~/.grok/hooks/codexbar-quota-handoff.json` files from older installs so they
-cannot claim the Claude flag.
+runtime: do not add `.grok-plugin/`. Grok Build still loads the Claude plugin
+hooks by default, so `quota-reminder.sh` exits early on `GROK_HOOK_EVENT`
+rather than claim the Claude flag. Configure removes leftover
+`~/.grok/hooks/codexbar-quota-handoff.json` files from older installs.
+
+Antigravity's quota lane is the higher of its two pools (Gemini; Claude and
+GPT), and the CodexBar payload names only the window. The reminder maps the
+hook payload's `modelName` to a pool and asks `codexbar usage` for that pool's
+usage; a pool below the rule's threshold leaves the flag for the other pool.
 
 The reminder's host detection depends on each runtime's hook identity variables
 and the order they are tested in (`../../docs/agents/harnesses.md`).

@@ -76,6 +76,7 @@ run_reminder() {
   # may run under Copilot/Codex/Grok Build) so the default case is Claude unless
   # extra_env puts them back.
   (cd "$work" && env -u ANTIGRAVITY_AGENT -u ANTIGRAVITY_CONVERSATION_ID -u COPILOT_CLI -u PLUGIN_ROOT -u CLAUDE_CONFIG_DIR -u CODEX_HOME \
+    -u GROK_HOOK_EVENT -u CODEXBAR_CONFIG \
     "${extra_env[@]+"${extra_env[@]}"}" HOME="$home" CODEXBAR_QUOTA_FLAG_PATH="$flag_path" "$SCRIPT")
 }
 
@@ -150,7 +151,7 @@ mkdir -p "$(dirname "$AGY_FLAG")"
 
 RC=0
 run_reminder "$EMPTY_HOME" "$WORK_DIR" "$AGY_FLAG" "ANTIGRAVITY_AGENT=1" \
-  >/dev/null 2>&1 || RC=$?
+  </dev/null >/dev/null 2>&1 || RC=$?
 [ "$RC" -eq 0 ] || fail "[antigravity] expected exit 0 with no flag file, got $RC"
 
 printf '%s' "$FIXTURE" >"$AGY_FLAG"
@@ -158,7 +159,7 @@ RC=0
 AGY_STDOUT=""
 AGY_STDERR=""
 AGY_STDOUT="$(run_reminder "$EMPTY_HOME" "$WORK_DIR" "$AGY_FLAG" \
-  "ANTIGRAVITY_AGENT=1" 2>"$TMP_DIR/agy.stderr")" || RC=$?
+  "ANTIGRAVITY_AGENT=1" </dev/null 2>"$TMP_DIR/agy.stderr")" || RC=$?
 AGY_STDERR="$(cat "$TMP_DIR/agy.stderr")"
 [ "$RC" -eq 0 ] || fail "[antigravity] expected exit 0 with a flag file present, got $RC"
 assert_antigravity_json "$AGY_STDOUT" "antigravity"
@@ -168,6 +169,86 @@ case "$AGY_STDERR" in
     ;;
 esac
 [ ! -f "$AGY_FLAG" ] || fail "[antigravity] flag file was not cleared after firing"
+
+# --- Grok Build loads Claude plugin hooks; it must not claim the Claude flag ---
+GROK_FLAG="$TMP_DIR/grok/quota-low.json"
+mkdir -p "$(dirname "$GROK_FLAG")"
+printf '%s' "$FIXTURE" >"$GROK_FLAG"
+RC=0
+GROK_OUTPUT="$(run_reminder "$EMPTY_HOME" "$WORK_DIR" "$GROK_FLAG" "GROK_HOOK_EVENT=post_tool_use" 2>&1)" || RC=$?
+[ "$RC" -eq 0 ] || fail "[grok] expected exit 0 under Grok Build, got $RC"
+[ -z "$GROK_OUTPUT" ] || fail "[grok] expected no reminder under Grok Build (got: $GROK_OUTPUT)"
+[ -f "$GROK_FLAG" ] || fail "[grok] Grok Build claimed the Claude flag"
+
+# --- Antigravity pools: remind only when the session's model draws from a
+#     pool at or above the rule's threshold; fail open on anything unknown. ---
+POOL_BIN="$TMP_DIR/pool-bin"
+POOL_USAGE="$TMP_DIR/pool-usage.json"
+POOL_CONFIG="$TMP_DIR/pool-config.json"
+mkdir -p "$POOL_BIN"
+cat >"$POOL_BIN/codexbar" <<STUB
+#!/usr/bin/env bash
+[ "\$*" = "usage --provider antigravity --json" ] || exit 64
+cat "$POOL_USAGE"
+STUB
+chmod +x "$POOL_BIN/codexbar"
+printf '%s' '{"hooks":{"enabled":true,"events":[{"id":"agent-skills-codexbar-quota-handoff-antigravity","threshold":0.9}]}}' >"$POOL_CONFIG"
+
+pool_usage() {
+  printf '[{"provider":"antigravity","usage":{"extraRateWindows":[
+    {"id":"antigravity-quota-summary-gemini-5h","window":{"usedPercent":%s}},
+    {"id":"antigravity-quota-summary-gemini-weekly","window":{"usedPercent":%s}},
+    {"id":"antigravity-quota-summary-3p-5h","window":{"usedPercent":%s}},
+    {"id":"antigravity-quota-summary-3p-weekly","window":{"usedPercent":%s}}]}}]' "$@" >"$POOL_USAGE"
+}
+
+# run_pool_case LABEL MODEL WINDOW FLAG_PERCENT EXPECT(remind|skip) [extra env...]
+run_pool_case() {
+  local label="$1" model="$2" window="$3" percent="$4" expect="$5"
+  shift 5
+  local flag="$TMP_DIR/pool/$label.json" rc=0 out
+  mkdir -p "$(dirname "$flag")"
+  printf '{"event":"quota_low","provider":"antigravity","resetAt":"%s","usagePercent":%s,"window":"%s"}' \
+    "$FUTURE_RESET_AT" "$percent" "$window" >"$flag"
+  out="$(printf '{"hookEventName":"PreInvocation","modelName":"%s"}' "$model" \
+    | run_reminder "$EMPTY_HOME" "$WORK_DIR" "$flag" "ANTIGRAVITY_AGENT=1" \
+      "PATH=$POOL_BIN:$PATH" "CODEXBAR_CONFIG=$POOL_CONFIG" "$@" 2>/dev/null)" || rc=$?
+  [ "$rc" -eq 0 ] || fail "[pool $label] expected exit 0, got $rc"
+  if [ "$expect" = skip ]; then
+    [ -z "$out" ] || fail "[pool $label] expected no reminder (got: $out)"
+    [ -f "$flag" ] || fail "[pool $label] flag for the other pool was claimed"
+  else
+    [ -n "$(printf '%s' "$out" | jq -r '.injectSteps[0].ephemeralMessage // empty')" ] \
+      || fail "[pool $label] expected a reminder (got: $out)"
+    [ ! -f "$flag" ] || fail "[pool $label] flag was not cleared after reminding"
+  fi
+}
+
+# Gemini 5h 1, Gemini weekly 19, Claude/GPT 5h 2, Claude/GPT weekly 92.
+pool_usage 1 19 2 92
+run_pool_case gemini-weekly gemini-4-neon-medium Weekly 0.92 skip
+run_pool_case orchestrator-weekly gemini-pro-orchestrator-neon Weekly 0.92 skip
+run_pool_case claude-weekly claude-sonnet-5-5-low Weekly 0.92 remind
+run_pool_case gpt-weekly gpt-oss-high weekly 0.92 remind
+run_pool_case auto-model auto Weekly 0.92 remind
+run_pool_case unknown-window gemini-4-neon-medium Monthly 0.92 remind
+# The Session lane reads the 5-hour pools.
+pool_usage 95 19 2 92
+run_pool_case gemini-session gemini-4-neon-medium Session 0.95 remind
+run_pool_case claude-session claude-sonnet-5-5-low Session 0.95 skip
+# Both pools over the threshold: the lower one still reminds.
+pool_usage 1 91 2 95
+run_pool_case both-over gemini-4-neon-medium Weekly 0.95 remind
+# No rule threshold: the crossing's own usage is the bar.
+printf '{}' >"$POOL_CONFIG"
+run_pool_case no-threshold-below gemini-4-neon-medium Weekly 0.95 skip
+pool_usage 1 96 2 95
+run_pool_case no-threshold-above gemini-4-neon-medium Weekly 0.95 remind
+# CodexBar CLI failing or missing pool data fails open.
+printf 'not json' >"$POOL_USAGE"
+run_pool_case cli-garbage gemini-4-neon-medium Weekly 0.95 remind
+printf '#!/usr/bin/env bash\nexit 1\n' >"$POOL_BIN/codexbar"
+run_pool_case cli-fails gemini-4-neon-medium Weekly 0.95 remind
 
 # --- multiple Claude accounts (claude-swap): only the session logged in as the
 #     flag's account may claim it; CLAUDE_CONFIG_DIR selects the profile. ---
