@@ -160,3 +160,6 @@ record the import in `~/.gemini/config/import_manifest.json`.
   step from the `transcript.jsonl` file.
 - **Identity**: `ANTIGRAVITY_AGENT=1` and `ANTIGRAVITY_CONVERSATION_ID` identify Antigravity runs.
   Hook payloads provide `conversationId` in camelCase.
+- **Model**: every hook payload carries `modelName`, the concrete model id
+  even when the session is on `auto` (`gemini-4-neon-medium`,
+  `claude-sonnet-5-5-low`; verified on agy 1.5.22).

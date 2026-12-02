@@ -32,6 +32,11 @@
 #     installed plugin root" (OpenAI's official Codex hooks reference,
 #     learn.chatgpt.com/docs/hooks.md).
 #   - None of these is set under Claude Code itself, which is the fallback.
+#   - Grok Build loads Claude Code plugin hooks by default, so this script runs
+#     there too and would claim the Claude flag. Its hook runner sets
+#     GROK_HOOK_EVENT (observed under Grok Build 1.0.97; GROK_SESSION_ID also
+#     leaks into tool shells, so it is not used). Grok is not a CodexBar
+#     provider here: exit without touching any flag.
 # This keeps hooks/hooks.json identical across tools — no per-tool
 # arguments, and no risk of a tool's own shell reinterpreting a reminder
 # argument (a path, or a leftover command string like "$handoff").
@@ -44,6 +49,10 @@
 # tool call or turn. It fires again only after CodexBar detects a fresh
 # threshold crossing for this provider and writes a new flag.
 set -euo pipefail
+
+if [[ -n "${GROK_HOOK_EVENT:-}" ]]; then
+  exit 0
+fi
 
 if [[ -n "${ANTIGRAVITY_AGENT:-}" || -n "${ANTIGRAVITY_CONVERSATION_ID:-}" ]]; then
   provider="antigravity"
@@ -115,6 +124,59 @@ if [[ -n "$session_home" ]]; then
   if [[ -n "$session_account" && -n "$flag_account" ]] \
     && [[ "$(printf '%s' "$flag_account" | tr '[:upper:]' '[:lower:]')" \
       != "$(printf '%s' "$session_account" | tr '[:upper:]' '[:lower:]')" ]]; then
+    exit 0
+  fi
+fi
+
+# Antigravity has two quota pools (Gemini models; Claude and GPT), but
+# CodexBar's quota_low lane for it is the higher of the two per window and
+# its payload only names the window ("Session" / "Weekly"). So before claiming,
+# check the pool the session's model draws from: when that pool is below the
+# rule's threshold, the crossing belongs to the other pool, and the flag stays
+# for a session that uses it. Anything unknown (model, window, CodexBar CLI
+# output, threshold) fails open to reminding, as before.
+antigravity_pool_below_threshold() {
+  local model pool suffix usage threshold config candidate
+  model="$(printf '%s' "$hook_input" | jq -r '.modelName // empty' 2>/dev/null)" || return 1
+  case "$model" in
+    gemini-*) pool="gemini" ;;
+    claude-* | gpt-*) pool="3p" ;;
+    *) return 1 ;;
+  esac
+  case "$(jq -r '.window // empty' "$flag_path" 2>/dev/null | tr '[:upper:]' '[:lower:]')" in
+    session) suffix="5h" ;;
+    weekly) suffix="weekly" ;;
+    *) return 1 ;;
+  esac
+  command -v codexbar >/dev/null 2>&1 || return 1
+  usage="$(codexbar usage --provider antigravity --json 2>/dev/null \
+    | jq -r --arg id "antigravity-quota-summary-${pool}-${suffix}" \
+      'first(.[].usage.extraRateWindows[]? | select(.id == $id) | .window.usedPercent) // empty' \
+      2>/dev/null)" || return 1
+  [[ -n "$usage" ]] || return 1
+  config="${CODEXBAR_CONFIG:-}"
+  if [[ -z "$config" ]]; then
+    for candidate in "${XDG_CONFIG_HOME:-$HOME/.config}/codexbar/config.json" "$HOME/.codexbar/config.json"; do
+      if [[ -f "$candidate" ]]; then
+        config="$candidate"
+        break
+      fi
+    done
+  fi
+  threshold=""
+  if [[ -n "$config" ]]; then
+    threshold="$(jq -r 'first((.hooks.events // [])[] | select(.id == "agent-skills-codexbar-quota-handoff-antigravity") | .threshold) // empty' \
+      "$config" 2>/dev/null)" || threshold=""
+  fi
+  # Without the rule's threshold, the crossing's own usage is an upper bound.
+  [[ -n "$threshold" ]] || threshold="$(jq -r '.usagePercent // empty' "$flag_path" 2>/dev/null)" || return 1
+  [[ -n "$threshold" ]] || return 1
+  awk -v u="$usage" -v t="$threshold" 'BEGIN { exit !((u + 0) / 100 < (t + 0)) }'
+}
+if [[ "$provider" == "antigravity" ]]; then
+  hook_input=""
+  [[ -t 0 ]] || hook_input="$(cat)"
+  if antigravity_pool_below_threshold; then
     exit 0
   fi
 fi
