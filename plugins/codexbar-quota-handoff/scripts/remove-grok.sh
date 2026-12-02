@@ -6,7 +6,7 @@ usage() {
 Usage: remove-grok.sh [options]
 
 Remove leftover Grok Build files for this plugin without uninstalling it
-from Claude Code, Codex, Copilot, or Cursor.
+from Claude Code, Codex, or Copilot.
 
 Removes the owned global hook files under ~/.grok/hooks/ and the CodexBar
 grok rule. Prints the grok CLI command to drop this repository as a Grok

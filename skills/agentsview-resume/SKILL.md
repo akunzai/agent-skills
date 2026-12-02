@@ -2,7 +2,7 @@
 name: agentsview-resume
 description: >-
   Take over an unfinished coding session recorded by AgentsView — from
-  Codex, Claude Code, Cursor, Copilot, Grok, or another machine — by
+  Codex, Claude Code, Copilot, Grok Build (or Cursor before it), or another machine — by
   reconstructing a short handoff and verifying it against the current
   repository.
 disable-model-invocation: true
