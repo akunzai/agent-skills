@@ -161,5 +161,7 @@ record the import in `~/.gemini/config/import_manifest.json`.
 - **Identity**: `ANTIGRAVITY_AGENT=1` and `ANTIGRAVITY_CONVERSATION_ID` identify Antigravity runs.
   Hook payloads provide `conversationId` in camelCase.
 - **Model**: every hook payload carries `modelName`, the concrete model id
-  even when the session is on `auto` (`gemini-4-neon-medium`,
-  `claude-sonnet-5-5-low`; verified on agy 1.5.22).
+  of that invocation, even when the session is on `auto`
+  (`gemini-4-neon-medium`, `claude-sonnet-5-5-low`). It follows a mid-session
+  `/model` switch, and under Orchestrator it names whichever of the planner or
+  the executor (which may be a Claude model) is invoked. Verified on agy 1.5.22.
