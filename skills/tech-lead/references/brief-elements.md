@@ -61,8 +61,7 @@ At step 7, after the implementer returns, run the scenario in a fresh
 context: an `evidence-collector` worker where one exists, which keeps
 snapshots and frames out of your context and does not grade its own work.
 Keep a screenshot or two, and any capture you are debugging from, in
-primary; on Grok Build (formerly Cursor CLI) run it in primary, since its
-`tools:` boundary is not known to be enforced there. The worker returns a verdict per step; the acceptance
+primary. The worker returns a verdict per step; the acceptance
 verdict is yours. On a mismatch, read the capture paths it returned rather
 than dispatching it again. Mask the regions it flags before anything is
 attached.
