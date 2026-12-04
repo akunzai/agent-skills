@@ -95,6 +95,9 @@ test type instead.
      elsewhere; past about ten mutations, script the loop and follow
      [`references/mutation-lite.md`](references/mutation-lite.md).
 
+   Also run them in CI's environment, plus repo checks that read tests
+   (secret scan, lint).
+
 7. **On failure**, attempt an automatic fix and re-validate, up to 2 attempts.
    Still failing after that — stop and report the failure and its likely
    cause. Don't loop indefinitely, and don't hand back a test that hasn't

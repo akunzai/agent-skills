@@ -16,7 +16,8 @@ build, run only the tests that cover it, restore. Then:
   parse is "unknown", never "caught"; check the parser against both a
   passing and a failing run first.
 - Restore in a `finally` (or trap), so an interrupted run leaves the source
-  clean.
+  clean. Restoring the source does not restore the build output: rebuild
+  after the loop, or the next run without a build tests the last mutant.
 - Preserve the file's encoding, byte-order mark and line endings. Before
   committing, check `git diff --stat` for whole-file rewrites caused by
   the script rather than by the test.

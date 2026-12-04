@@ -3,6 +3,12 @@
 **No coverage tool, but the goal is a number.** Stop and propose the
 tooling as its own change instead of guessing the gaps.
 
+**Measure the number that is judged.** When the target is a CI figure,
+first confirm a local report on the same commit matches it. A gap between
+them is a tooling problem to fix before planning: a coverage collector can
+silently drop an assembly on one platform, and every gap ranked from the
+wrong report is ranked wrong.
+
 **Rank, don't sweep.** When the report has per-method data, rank by
 complexity times uncovered lines, not by file percentage. Then add the
 methods production code actually calls, even at low complexity: the most
