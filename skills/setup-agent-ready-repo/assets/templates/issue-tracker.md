@@ -35,6 +35,11 @@ A ticket that says how the system behaves today states only what its filer
 checked. That covers a bug, a report of existing behaviour, and the
 current-state part of a feature request ("there is no X today").
 
+- Search first: open and closed issues, by symptom and by code symbol
+  (`<gh issue list --state all --search "<terms>" | glab issue list --all --search "<terms>">`;
+  the default lists open issues only), and read the matches, not only their
+  titles. If one matches, add the new evidence to it, or reopen it with
+  that evidence, instead of filing a duplicate.
 - Reproduce it, confirm it with a test, or at least read the code it cites
   yourself. A claim from another agent, a subagent, a review or a scanner
   is a lead until you have done one of these; it overstates or misreads
