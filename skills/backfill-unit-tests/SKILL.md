@@ -87,6 +87,12 @@ test type instead.
      doesn't match what a reasonable test would expect. Skip it; don't fix it
      here. A test-backfill diff that quietly changes behavior hides a bug fix
      inside what should be pure test coverage.
+     Never write the wrong behavior in as the expected value. Report it with
+     file:line, marked either "confirmed by a throwaway test" or "read in
+     code only", and hand the throwaway test back as a patch, not a commit,
+     so whoever files the bug can rerun it. If the user wants that branch
+     covered anyway, a test named `..._Observed` whose comment says it
+     records today's behavior, not a rule, is the only acceptable form.
 
    Both exceptions are skip-and-report-by-default guardrails, not absolute bans: if
    the user's request explicitly asked for bug fixes or refactoring as part
