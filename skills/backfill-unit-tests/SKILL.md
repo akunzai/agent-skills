@@ -57,7 +57,9 @@ test type instead.
    "get this module to 80%") and the project already has a coverage tool
    configured, read its existing report to find what's uncovered. Otherwise,
    identify untested public functions/modules directly. Don't install or
-   configure coverage tooling that isn't already present.
+   configure coverage tooling that isn't already present. Before generating,
+   rank and check reachability per
+   [`references/gap-selection.md`](references/gap-selection.md).
 
 5. **Generate.** Write tests for the identified gaps, following
    [`references/good-tests.md`](references/good-tests.md). This step is
@@ -69,6 +71,8 @@ test type instead.
      doesn't match what a reasonable test would expect. Skip it; don't fix it
      here. A test-backfill diff that quietly changes behavior hides a bug fix
      inside what should be pure test coverage.
+     Never write the wrong behavior in as the expected value; report it per
+     [`references/suspected-bugs.md`](references/suspected-bugs.md).
 
    Both exceptions are skip-and-report-by-default guardrails, not absolute bans: if
    the user's request explicitly asked for bug fixes or refactoring as part
@@ -87,6 +91,12 @@ test type instead.
      implementation, confirm the new test fails, restore it, confirm the
      test passes again. Catches tests that pass no matter what the code
      does.
+     Name each mutation by method and line, since the same text recurs
+     elsewhere; past about ten mutations, script the loop and follow
+     [`references/mutation-lite.md`](references/mutation-lite.md).
+
+   Also run them in CI's environment, plus repo checks that read tests
+   (secret scan, lint).
 
 7. **On failure**, attempt an automatic fix and re-validate, up to 2 attempts.
    Still failing after that — stop and report the failure and its likely

@@ -15,3 +15,25 @@ test if one slips through.
 **Mock only at system boundaries** — external APIs, databases, time,
 randomness, the filesystem. Never mock your own modules or anything you
 control.
+
+**A disabled guard needs its own tests.** When the test harness switches
+off a cross-cutting check (authorization, tenancy, validation) to reach the
+code behind it, coverage rises while nothing proves the check exists. Add a
+table test with the guard on that denies every caller and asserts each
+write entry point is rejected before any side effect; one such table has
+exposed an endpoint that never checked permissions.
+
+**No credential-shaped literals in fixtures.** A secret scanner reads test
+sources too; `Password = "Secret123"` fails the pipeline after every local
+gate passed. Use named constants or identifiers.
+
+**One named rule per test.** Each test pins one business rule or boundary,
+named in the test name or a comment. If you cannot name the rule, the test
+is probably describing the implementation.
+
+**Don't write tests that cannot fail usefully:**
+
+- getters, setters, auto-properties, DTOs, or generated code;
+- tests without an assertion, or that only assert "no exception" or "not
+  null";
+- tests whose only assertion is that a mock was called.
