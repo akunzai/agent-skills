@@ -28,6 +28,7 @@
 # document	name	pattern	origin
 issue-tracker	the language tickets are written in	write [^.]*(titles|descriptions)	issue-tracker.md, opening paragraph
 issue-tracker	the CLI conventions for issue operations	issue (create|view|list)	issue-tracker.md, Conventions
+issue-tracker	the rule to verify a claim before filing it	verify before filing	issue-tracker.md, Verify before filing
 issue-tracker	the collapsed technical section	<details>	issue-tracker.md, Description shape
 issue-tracker	the shape of an issue an agent implements from	acceptance criteria	issue-tracker.md, Spec issues
 issue-tracker	the rule against personally identifiable information	personally identifiable|\bPII\b	issue-tracker.md, below Description shape
