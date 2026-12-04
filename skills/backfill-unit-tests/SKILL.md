@@ -57,25 +57,9 @@ test type instead.
    "get this module to 80%") and the project already has a coverage tool
    configured, read its existing report to find what's uncovered. Otherwise,
    identify untested public functions/modules directly. Don't install or
-   configure coverage tooling that isn't already present; when the goal is a
-   coverage number and no tool exists, stop and propose the tooling as its
-   own change instead of guessing the gaps.
-   - **Rank, don't sweep.** When the report has per-method data, rank by
-     complexity times uncovered lines, not by file percentage. Then add the
-     methods production code actually calls, even at low complexity: the
-     most complex methods can sit in code nothing calls while the real path
-     stays uncovered.
-   - **Check reachability before generating.** For each candidate, find its
-     callers from an entry point and its static or global dependencies
-     (request context, singletons, the filesystem). Dead code and code with
-     no seam go straight to the skip list; code that only runs against a
-     real database is integration work (out of scope), so skip it with that
-     reason. If more than half the candidates are unreachable, stop and
-     report before generating.
-   - **Set the target per method.** For a very large method (cyclomatic
-     complexity around 50 or more), aim at its main branches with a lower
-     line target, and report lines no input can reach as a coverage ceiling
-     with the reason rather than chasing them.
+   configure coverage tooling that isn't already present. Before generating,
+   rank and check reachability per
+   [`references/gap-selection.md`](references/gap-selection.md).
 
 5. **Generate.** Write tests for the identified gaps, following
    [`references/good-tests.md`](references/good-tests.md). This step is
@@ -87,12 +71,8 @@ test type instead.
      doesn't match what a reasonable test would expect. Skip it; don't fix it
      here. A test-backfill diff that quietly changes behavior hides a bug fix
      inside what should be pure test coverage.
-     Never write the wrong behavior in as the expected value. Report it with
-     file:line, marked either "confirmed by a throwaway test" or "read in
-     code only", and hand the throwaway test back as a patch, not a commit,
-     so whoever files the bug can rerun it. If the user wants that branch
-     covered anyway, a test named `..._Observed` whose comment says it
-     records today's behavior, not a rule, is the only acceptable form.
+     Never write the wrong behavior in as the expected value; report it per
+     [`references/suspected-bugs.md`](references/suspected-bugs.md).
 
    Both exceptions are skip-and-report-by-default guardrails, not absolute bans: if
    the user's request explicitly asked for bug fixes or refactoring as part
