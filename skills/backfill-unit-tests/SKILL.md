@@ -111,6 +111,9 @@ test type instead.
      implementation, confirm the new test fails, restore it, confirm the
      test passes again. Catches tests that pass no matter what the code
      does.
+     Name each mutation by method and line, since the same text recurs
+     elsewhere; past about ten mutations, script the loop and follow
+     [`references/mutation-lite.md`](references/mutation-lite.md).
 
 7. **On failure**, attempt an automatic fix and re-validate, up to 2 attempts.
    Still failing after that — stop and report the failure and its likely
