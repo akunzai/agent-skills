@@ -82,7 +82,7 @@ check_guarantees() {
   while IFS=$'\t' read -r doc name pattern origin; do
     case "$doc" in \#*|"") continue ;; esac
     [ "$doc" = "$kind" ] || continue
-    printf '%s' "$folded" | grep -qiE "$pattern" && continue
+    grep -qiE "$pattern" <<<"$folded" && continue
     printf 'BEHIND      %s no longer carries %s\n            template: %s   looked for: /%s/\n' \
       "${target#"$DIR"/}" "$name" "$origin" "$pattern"
     found=1

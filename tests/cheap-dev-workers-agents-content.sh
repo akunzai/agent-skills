@@ -31,11 +31,11 @@ for role in "${ROLES[@]}"; do
     || fail "$role Codex reasoning effort must remain runtime-selected"
 
   # --- the description is the only routing surface the runtimes expose ---
-  tr -s '[:space:]' ' ' < "$md" | grep -qi 'cheapest.*capable' \
+  grep -qi 'cheapest.*capable' < <(tr -s '[:space:]' ' ' < "$md") \
     || fail "$role Claude description lacks dynamic cost routing"
-  tr -s '[:space:]' ' ' < "$md" | grep -qi 'prefer this over a general-purpose agent' \
+  grep -qi 'prefer this over a general-purpose agent' < <(tr -s '[:space:]' ' ' < "$md") \
     || fail "$role Claude description lacks the generic-agent routing preference"
-  tr -s '[:space:]' ' ' < "$toml" | grep -qi 'prefer over a generic worker' \
+  grep -qi 'prefer over a generic worker' < <(tr -s '[:space:]' ' ' < "$toml") \
     || fail "$role Codex description lacks the generic-agent routing preference"
 
   # --- Claude plugin subagents cannot nest, so no role may claim otherwise ---

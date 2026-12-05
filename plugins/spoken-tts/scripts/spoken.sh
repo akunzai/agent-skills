@@ -169,7 +169,7 @@ print_voices_recommended_first() {
   if [[ -z "$voices" ]]; then
     return 1
   fi
-  if [[ -n "$recommended" ]] && printf '%s\n' "$voices" | grep -qx "$recommended"; then
+  if [[ -n "$recommended" ]] && grep -qx "$recommended" <<<"$voices"; then
     printf '%s\n' "$recommended"
     printf '%s\n' "$voices" | grep -vx "$recommended" || true
   else

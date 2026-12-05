@@ -221,7 +221,7 @@ while IFS= read -r port; do
   [ -n "$port" ] || continue
   if unfilled "$port"; then
     report_drift "port: '$port' is an unfilled template placeholder"
-  elif ! printf '%s' "$port" | grep -qE '^[0-9]+$'; then
+  elif ! grep -qE '^[0-9]+$' <<<"$port"; then
     report_drift "port: '$port' is not a number"
   elif [ -z "$COMPOSE" ]; then
     report_skip "port $port: no compose file to compare against"

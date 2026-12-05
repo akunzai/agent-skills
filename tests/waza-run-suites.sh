@@ -14,7 +14,7 @@ fail() {
 [ -x "$RUN" ] || fail "evals/run-suites.sh is missing or not executable"
 
 listed=$("$RUN" --print)
-printf '%s\n' "$listed" | grep -qx 'pr-workflow' \
+grep -qx 'pr-workflow' <<<"$listed" \
   || fail "expected pr-workflow in the full suite list"
 
 # evals/run-suites.sh used `mapfile`, a bash 4+ builtin absent from macOS's
@@ -154,7 +154,7 @@ nokey_output=$(env -u OPENROUTER_API_KEY FAKE_WAZA_ENV="$TMP_DIR/waza-env" \
 status=$?
 set -e
 [ "$status" -eq 0 ] || fail "a missing key should skip with exit 0, got $status"
-printf '%s\n' "$nokey_output" | grep -q 'OPENROUTER_API_KEY is not set' \
+grep -q 'OPENROUTER_API_KEY is not set' <<<"$nokey_output" \
   || fail "a missing key should say why the suites were skipped: $nokey_output"
 [ ! -e "$TMP_DIR/waza-env" ] || fail "waza should not run without a key"
 
@@ -162,7 +162,7 @@ printf '%s\n' "$nokey_output" | grep -q 'OPENROUTER_API_KEY is not set' \
 export FAKE_WAZA_STATE="$TMP_DIR/waza-attempted"
 rm -f "$FAKE_WAZA_STATE"
 flaky_output=$(run_fake flaky 0)
-printf '%s\n' "$flaky_output" | grep -q 'pr-workflow passed on retry' \
+grep -q 'pr-workflow passed on retry' <<<"$flaky_output" \
   || fail "a suite that passes on retry should say so: $flaky_output"
 [ -f "$fixture_root/waza-results/pr-workflow.attempt1.json" ] \
   || fail "the failed first attempt should be kept next to the result"
@@ -187,13 +187,13 @@ escape_run() {
 escape_run '' escape
 [ "$escape_status" -eq 1 ] \
   || fail "a suite writing to the checkout should exit 1, got $escape_status"
-printf '%s\n' "$escape_out" | grep -q 'retrying' \
+grep -q 'retrying' <<<"$escape_out" \
   && fail "a suite writing to the checkout should not be retried"
-printf '%s\n' "$escape_out" | grep -q 'pr-workflow wrote outside its Waza workspace' \
+grep -q 'pr-workflow wrote outside its Waza workspace' <<<"$escape_out" \
   || fail "the escape should name the suite: $escape_out"
-printf '%s\n' "$escape_out" | grep -q 'M.*AGENTS.md' \
+grep -q 'M.*AGENTS.md' <<<"$escape_out" \
   || fail "the escape should list the modified file: $escape_out"
-printf '%s\n' "$escape_out" | grep -q 'A.*escaped.md' \
+grep -q 'A.*escaped.md' <<<"$escape_out" \
   || fail "the escape should list the new untracked file: $escape_out"
 
 escape_run 'local edit' pass

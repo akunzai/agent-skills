@@ -25,7 +25,7 @@ run_scan() {
 assert_hit() {
   local category=$1
   local line=$2
-  printf '%s\n' "$SCAN_OUT" | grep -qx "${SCAN_FILE}:${line}:${category}" \
+  grep -qx "${SCAN_FILE}:${line}:${category}" <<<"$SCAN_OUT" \
     || fail "expected ${SCAN_FILE}:${line}:${category} in:$SCAN_OUT"
 }
 
@@ -134,14 +134,14 @@ for secret in \
   "$SECRET_PASSWORD" \
   "$SECRET_FILL"
 do
-  printf '%s\n' "$SCAN_OUT" | grep -F -q -- "$secret" \
+  grep -F -q -- "$secret" <<<"$SCAN_OUT" \
     && fail "stdout leaked secret material: $secret"
 done
 
 # output format is only file:line:category
 while IFS= read -r row; do
   [ -n "$row" ] || continue
-  printf '%s\n' "$row" | grep -E -q "^${SCAN_FILE}:[0-9]+:[a-z_]+$" \
+  grep -E -q "^${SCAN_FILE}:[0-9]+:[a-z_]+$" <<<"$row" \
     || fail "unexpected report row: $row"
 done <<<"$SCAN_OUT"
 
