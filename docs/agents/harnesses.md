@@ -153,8 +153,17 @@ record the import in `~/.gemini/config/import_manifest.json`.
   Nested `hooks/hooks.json` is ignored by Antigravity CLI.
 - **Schema**: Top-level keys are hook identifiers containing flat lists of handlers
   under event names (`PreInvocation`, `PostInvocation`, `PreToolUse`, `PostToolUse`, `Stop`).
-- **Prompt Injection (`PreInvocation`)**: Fires before model execution. Returns JSON
-  with `injectSteps: [{ "ephemeralMessage": "..." }]` to inject instructions.
+- **Prompt Injection (`PreInvocation`)**: Unlike Claude Code's
+  `UserPromptSubmit`, `PreInvocation` fires before *every* model invocation
+  (including mid-turn tool loops, plan/execute handoffs, and background-task
+  wakeups), not only on new user prompts. Alongside common fields
+  (`conversationId`, `transcriptPath`, `lastUserInput`, `modelName`), the
+  payload provides `invocationNum` (0-indexed within the turn) and
+  `initialNumSteps`. Hooks that should run only on a new user message need to
+  gate on `invocationNum == 0` and confirm that `USER_INPUT` follows the last
+  `PLANNER_RESPONSE` in `transcriptPath` (verified on agy 1.5.25). Returns JSON
+  with `injectSteps: [{ "ephemeralMessage": "..." }]` (or nested
+  `systemMessage`) to inject instructions.
 - **Turn Completion (`Stop`)**: Receives `conversationId` and `transcriptPath` on stdin.
   Does not provide `last_assistant_message` directly; hooks parse the last `PLANNER_RESPONSE`
   step from the `transcript.jsonl` file.
