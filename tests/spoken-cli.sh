@@ -186,13 +186,33 @@ grep -q 'antigravity finished' "$SAY_LOG" || fail "Antigravity hook-stop did not
 printf '%s' "$agy_stop_out" | jq -e '.' >/dev/null \
   || fail "Antigravity hook-stop should output valid JSON: $agy_stop_out"
 
+# --- Antigravity hook-stop handles trailing newlines and trailing prose in content ---
+rm -f "$SAY_LOG"
+agy_multiline_transcript="$TMP_DIR/transcript-multiline.jsonl"
+cat >"$agy_multiline_transcript" <<'EOF'
+{"type":"USER_INPUT","content":"first"}
+{"type":"PLANNER_RESPONSE","content":"Done.\n<spoken>trailing newline</spoken>\n"}
+EOF
+agy_multiline_stop_json="$(jq -n --arg tr "$agy_multiline_transcript" \
+  '{conversationId:"agy-conv-1",terminationReason:"model_stop",transcriptPath:$tr}')"
+printf '%s' "$agy_multiline_stop_json" | run hook-stop >/dev/null
+grep -q 'trailing newline' "$SAY_LOG" || fail "Antigravity hook-stop missed tag before trailing newline: $(cat "$SAY_LOG")"
+
+rm -f "$SAY_LOG"
+cat >"$agy_multiline_transcript" <<'EOF'
+{"type":"USER_INPUT","content":"second"}
+{"type":"PLANNER_RESPONSE","content":"Done.\n<spoken>before footnote</spoken>\n\nNote."}
+EOF
+printf '%s' "$agy_multiline_stop_json" | run hook-stop >/dev/null
+grep -q 'before footnote' "$SAY_LOG" || fail "Antigravity hook-stop missed tag followed by trailing prose: $(cat "$SAY_LOG")"
+
 # --- Copilot hook-stop parses transcript_path with assistant.message ---
 run on --session-id "copilot-conv-1" >/dev/null
 rm -f "$SAY_LOG"
 copilot_transcript="$TMP_DIR/copilot-events.jsonl"
 cat >"$copilot_transcript" <<'EOF'
 {"type":"user.message","data":{"content":"hello"}}
-{"type":"assistant.message","data":{"content":"Reply.\n<spoken>copilot finished</spoken>"}}
+{"type":"assistant.message","data":{"content":"Reply.\n<spoken>copilot finished</spoken>\n"}}
 EOF
 copilot_stop_json="$(jq -n --arg tr "$copilot_transcript" \
   '{session_id:"copilot-conv-1",hook_event_name:"Stop",transcript_path:$tr}')"
@@ -352,6 +372,49 @@ printf '%s' "$prompt_json" | run hook-prompt >/dev/null
 if kill -0 "$sleep_pid" 2>/dev/null; then
   kill "$sleep_pid" 2>/dev/null || true
   fail "hook-prompt did not stop playback pid $sleep_pid"
+fi
+
+# --- Antigravity hook-prompt keeps playback alive on mid-turn loops and background wakeups ---
+sleep 30 &
+agy_loop_pid=$!
+echo "$agy_loop_pid" >"$XDG_STATE_HOME/spoken-tts/player.pid"
+printf '%s' '{"conversationId":"agy-conv-1","invocationNum":1}' | run hook-prompt >/dev/null
+if ! kill -0 "$agy_loop_pid" 2>/dev/null; then
+  fail "Antigravity hook-prompt should not stop playback during mid-turn tool loop (invocationNum=1)"
+fi
+kill "$agy_loop_pid" 2>/dev/null || true
+rm -f "$XDG_STATE_HOME/spoken-tts/player.pid"
+
+agy_bg_transcript="$TMP_DIR/agy-bg-transcript.jsonl"
+cat >"$agy_bg_transcript" <<'EOF'
+{"type":"USER_INPUT","content":"start work"}
+{"type":"PLANNER_RESPONSE","content":"Waiting on task."}
+EOF
+sleep 30 &
+agy_bg_pid=$!
+echo "$agy_bg_pid" >"$XDG_STATE_HOME/spoken-tts/player.pid"
+jq -n --arg tr "$agy_bg_transcript" '{conversationId:"agy-conv-1","invocationNum":0,transcriptPath:$tr}' \
+  | run hook-prompt >/dev/null
+if ! kill -0 "$agy_bg_pid" 2>/dev/null; then
+  fail "Antigravity hook-prompt should not stop playback on background-task wakeup"
+fi
+kill "$agy_bg_pid" 2>/dev/null || true
+rm -f "$XDG_STATE_HOME/spoken-tts/player.pid"
+
+agy_user_transcript="$TMP_DIR/agy-user-transcript.jsonl"
+cat >"$agy_user_transcript" <<'EOF'
+{"type":"USER_INPUT","content":"first"}
+{"type":"PLANNER_RESPONSE","content":"Done."}
+{"type":"USER_INPUT","content":"follow-up"}
+EOF
+sleep 30 &
+agy_user_pid=$!
+echo "$agy_user_pid" >"$XDG_STATE_HOME/spoken-tts/player.pid"
+jq -n --arg tr "$agy_user_transcript" '{conversationId:"agy-conv-1","invocationNum":0,transcriptPath:$tr}' \
+  | run hook-prompt >/dev/null
+if kill -0 "$agy_user_pid" 2>/dev/null; then
+  kill "$agy_user_pid" 2>/dev/null || true
+  fail "Antigravity hook-prompt should stop playback when USER_INPUT is the latest turn"
 fi
 
 # --- locale recommend ---
