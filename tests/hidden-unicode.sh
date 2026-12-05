@@ -84,7 +84,7 @@ for cp in \
   2066 2067 2068 2069 \
   FEFF 00AD 180E E0000 E0041 E007F
 do
-  printf '%s\n' "$OUTPUT" | grep -q "^hidden\.txt:[0-9]\+:U+${cp}$" \
+  grep -q "^hidden\.txt:[0-9]\+:U+${cp}$" <<<"$OUTPUT" \
     || fail "missing report for U+${cp} in: $OUTPUT"
 done
 

@@ -68,15 +68,15 @@ out="$(run on 2>&1)" || fail "on without session id should write pending: $out"
 [ -f "$XDG_STATE_HOME/spoken-tts/pending" ] || fail "pending flag was not written"
 sessions="$(find "$XDG_STATE_HOME/spoken-tts/sessions" -type f 2>/dev/null | wc -l | tr -d ' \t\r')"
 [ "$sessions" = "0" ] || fail "on without session id enabled a session"
-printf '%s' "$out" | grep -q 'Rule for this session:' || fail "on should output session rule: $out"
+grep -q 'Rule for this session:' <<<"$out" || fail "on should output session rule: $out"
 
 # --- hook-prompt claims pending and injects rules ---
 prompt_json='{"session_id":"sess-1","hook_event_name":"UserPromptSubmit"}'
 inject="$(printf '%s' "$prompt_json" | run hook-prompt)"
 [ ! -f "$XDG_STATE_HOME/spoken-tts/pending" ] || fail "pending was not claimed"
 [ -f "$XDG_STATE_HOME/spoken-tts/sessions/sess-1" ] || fail "session flag was not created"
-printf '%s' "$inject" | grep -q '<spoken>' || fail "hook-prompt did not inject spoken rules: $inject"
-printf '%s' "$inject" | grep -q 'hookSpecificOutput' \
+grep -q '<spoken>' <<<"$inject" || fail "hook-prompt did not inject spoken rules: $inject"
+grep -q 'hookSpecificOutput' <<<"$inject" \
   || fail "Claude hook-prompt should use hookSpecificOutput: $inject"
 
 # --- Antigravity hook-prompt uses conversationId and injectSteps ---
@@ -85,7 +85,7 @@ agy_prompt_json='{"conversationId":"agy-conv-1","invocationNum":1}'
 agy_inject="$(printf '%s' "$agy_prompt_json" | run hook-prompt)"
 printf '%s' "$agy_inject" | jq -e '.injectSteps[0].ephemeralMessage' >/dev/null \
   || fail "Antigravity hook-prompt should return injectSteps with ephemeralMessage: $agy_inject"
-printf '%s' "$agy_inject" | grep -q '<spoken>' \
+grep -q '<spoken>' <<<"$agy_inject" \
   || fail "Antigravity hook-prompt did not inject spoken rules: $agy_inject"
 
 # --- on with session id enables that session ---
@@ -118,7 +118,7 @@ grep -q setup "$TMP_DIR/on-linux.err" || fail "on without native should mention 
 voices_out="$(run voices --provider say --locale zh-TW | tr -d '\r')"
 first_voice="$(printf '%s\n' "$voices_out" | head -n 1)"
 [ "$first_voice" = "Meijia" ] || fail "zh-TW say voices should start with Meijia (got: $first_voice)"
-printf '%s\n' "$voices_out" | grep -qx 'Ting-Ting' || fail "zh-TW say voices missing Ting-Ting"
+grep -qx 'Ting-Ting' <<<"$voices_out" || fail "zh-TW say voices missing Ting-Ting"
 
 edge_voices="$(run voices --provider edge-tts --locale zh-TW | tr -d '\r')"
 edge_first="$(printf '%s\n' "$edge_voices" | head -n 1)"
@@ -311,13 +311,13 @@ rm -f "$XDG_STATE_HOME/spoken-tts/player.pid"
 # --- test command speaks sample phrase or custom text ---
 rm -f "$SAY_LOG"
 test_out="$(run test)"
-printf '%s' "$test_out" | grep -q 'testing speech' || fail "test should output testing speech message: $test_out"
+grep -q 'testing speech' <<<"$test_out" || fail "test should output testing speech message: $test_out"
 [ -f "$SAY_LOG" ] || fail "test did not invoke say"
 grep -q '語音已設定完成。' "$SAY_LOG" || fail "test default sample missing from say log: $(cat "$SAY_LOG")"
 
 rm -f "$SAY_LOG"
 custom_test_out="$(run test 自訂測試語音)"
-printf '%s' "$custom_test_out" | grep -q '自訂測試語音' || fail "custom test should report custom text: $custom_test_out"
+grep -q '自訂測試語音' <<<"$custom_test_out" || fail "custom test should report custom text: $custom_test_out"
 grep -q '自訂測試語音' "$SAY_LOG" || fail "custom test text missing from say log: $(cat "$SAY_LOG")"
 
 # Isolated PATH: Linux CI has no afplay/mpv; macOS /usr/bin/afplay must not hide that.
@@ -349,9 +349,9 @@ player_status=$?
 set -e
 player_err="$(cat "$TMP_DIR/player.err")"
 [ "$player_status" -ne 0 ] || fail "speak without a player should fail: $player_err"
-printf '%s' "$player_err" | grep -q 'no audio player' \
+grep -q 'no audio player' <<<"$player_err" \
   || fail "speak without a player should name the gap: $player_err"
-printf '%s' "$player_err" | grep -q 'mpv' \
+grep -q 'mpv' <<<"$player_err" \
   || fail "speak without a player should mention mpv: $player_err"
 
 # --- Copilot additional_context shape ---
@@ -520,7 +520,7 @@ PATH="$ENSURE_BIN:/usr/bin:/bin" run ensure-edge-tts >/dev/null \
 [ ! -f "$PIPX_LOG" ] || fail "mise path should not call pipx: $(cat "$PIPX_LOG")"
 
 already="$(PATH="$STUB_BIN:$ENSURE_BIN:/usr/bin:/bin" run ensure-edge-tts)"
-printf '%s' "$already" | grep -q 'already on PATH' \
+grep -q 'already on PATH' <<<"$already" \
   || fail "ensure-edge-tts should skip install when edge-tts is on PATH: $already"
 [ ! -f "$UV_LOG" ] || fail "already-on-PATH should not call uv"
 

@@ -41,12 +41,12 @@ cat > "$REPO/docs/agents/verification.md" <<'DOC'
 DOC
 
 OUT="$("$SCRIPT" "$REPO")" || fail "clean repo should exit 0: $OUT"
-echo "$OUT" | grep -q "No drift found" || fail "clean repo missing summary: $OUT"
-echo "$OUT" | grep -q "^ok    forge: github" || fail "forge not reported ok: $OUT"
+grep -q "No drift found" <<<"$OUT" || fail "clean repo missing summary: $OUT"
+grep -q "^ok    forge: github" <<<"$OUT" || fail "forge not reported ok: $OUT"
 
 # --run-entrypoint executes the recorded script
 OUT="$("$SCRIPT" --run-entrypoint "$REPO")" || fail "clean repo with --run-entrypoint should exit 0: $OUT"
-echo "$OUT" | grep -q "ran clean" || fail "entrypoint not executed: $OUT"
+grep -q "ran clean" <<<"$OUT" || fail "entrypoint not executed: $OUT"
 
 # flag may appear after DIR
 "$SCRIPT" "$REPO" --run-entrypoint >/dev/null || fail "flag after DIR should work"
@@ -65,12 +65,12 @@ cat > "$DOC_CMD" <<'DOC'
 DOC
 
 OUT="$("$SCRIPT" "$CMDREPO")" || fail "recorded command should exit 0: $OUT"
-echo "$OUT" | grep -q "^ok    entrypoint-cmd: sh available" \
+grep -q "^ok    entrypoint-cmd: sh available" <<<"$OUT" \
   || fail "command entrypoint not reported available: $OUT"
 
 OUT="$("$SCRIPT" --run-entrypoint "$CMDREPO")" \
   || fail "recorded command should run clean: $OUT"
-echo "$OUT" | grep -q "entrypoint-cmd:.*ran clean" \
+grep -q "entrypoint-cmd:.*ran clean" <<<"$OUT" \
   || fail "command entrypoint not executed: $OUT"
 
 # a failing command is drift only under --run-entrypoint
@@ -80,13 +80,13 @@ printf '<!-- drift:entrypoint-cmd sh -c "exit 3" -->\n' > "$DOC_CMD"
 STATUS=0
 OUT="$("$SCRIPT" --run-entrypoint "$CMDREPO" 2>/dev/null)" || STATUS=$?
 [ "$STATUS" -eq 1 ] || fail "failing command should exit 1 under --run-entrypoint"
-echo "$OUT" | grep -q "DRIFT entrypoint-cmd:.*exited non-zero" \
+grep -q "DRIFT entrypoint-cmd:.*exited non-zero" <<<"$OUT" \
   || fail "failing command not reported: $OUT"
 
 # a runner this machine lacks says nothing about the repo, so it is a skip
 printf '<!-- drift:entrypoint-cmd definitely-not-installed run check -->\n' > "$DOC_CMD"
 OUT="$("$SCRIPT" "$CMDREPO")" || fail "absent runner should not be drift: $OUT"
-echo "$OUT" | grep -q "^skip  entrypoint-cmd: definitely-not-installed is not installed" \
+grep -q "^skip  entrypoint-cmd: definitely-not-installed is not installed" <<<"$OUT" \
   || fail "absent runner not skipped: $OUT"
 
 # --- each drift is detected independently ---
@@ -99,7 +99,7 @@ drift_case() {
   local out status=0
   out="$("$SCRIPT" "$repo" 2>/dev/null)" || status=$?
   [ "$status" -eq 1 ] || fail "$name should exit 1, got $status: $out"
-  echo "$out" | grep -q "$pattern" || fail "$name missing '$pattern': $out"
+  grep -q "$pattern" <<<"$out" || fail "$name missing '$pattern': $out"
 }
 
 move_forge() { git -C "$1" remote set-url origin https://gitlab.com/example/demo.git; }
@@ -123,20 +123,20 @@ chmod +x "$FAILING/scripts/dev-up.sh"
 STATUS=0
 OUT="$("$SCRIPT" --run-entrypoint "$FAILING" 2>/dev/null)" || STATUS=$?
 [ "$STATUS" -eq 1 ] || fail "failing entrypoint should exit 1 under --run-entrypoint"
-echo "$OUT" | grep -q "exited non-zero" || fail "failing entrypoint not reported: $OUT"
+grep -q "exited non-zero" <<<"$OUT" || fail "failing entrypoint not reported: $OUT"
 
 # --- conservative cases report skip rather than false drift ---
 SELFHOSTED="$TMP_DIR/selfhosted"
 cp -R "$REPO" "$SELFHOSTED"
 git -C "$SELFHOSTED" remote set-url origin https://git.example.test/team/demo.git
 OUT="$("$SCRIPT" "$SELFHOSTED")" || fail "unidentifiable host should not be drift: $OUT"
-echo "$OUT" | grep -q "skip  forge:" || fail "self-hosted host should skip: $OUT"
+grep -q "skip  forge:" <<<"$OUT" || fail "self-hosted host should skip: $OUT"
 
 NOCOMPOSE="$TMP_DIR/nocompose"
 cp -R "$REPO" "$NOCOMPOSE"
 rm "$NOCOMPOSE/compose.yml"
 OUT="$("$SCRIPT" "$NOCOMPOSE")" || fail "missing compose should not be drift: $OUT"
-echo "$OUT" | grep -q "skip  port 8080" || fail "missing compose should skip: $OUT"
+grep -q "skip  port 8080" <<<"$OUT" || fail "missing compose should skip: $OUT"
 
 # a documented forge with no remote at all is drift
 NOREMOTE="$TMP_DIR/noremote"
@@ -145,7 +145,7 @@ git -C "$NOREMOTE" remote remove origin
 STATUS=0
 OUT="$("$SCRIPT" "$NOREMOTE" 2>/dev/null)" || STATUS=$?
 [ "$STATUS" -eq 1 ] || fail "documented forge with no remote should be drift"
-echo "$OUT" | grep -q "no origin remote" || fail "no-remote drift not reported: $OUT"
+grep -q "no origin remote" <<<"$OUT" || fail "no-remote drift not reported: $OUT"
 
 # --- an unedited template reports drift rather than passing quietly ---
 TEMPLATE="$ROOT_DIR/skills/setup-agent-ready-repo/assets/templates/verification.md"
@@ -157,7 +157,7 @@ STATUS=0
 OUT="$("$SCRIPT" "$PLACEHOLDER" 2>/dev/null)" || STATUS=$?
 [ "$STATUS" -eq 1 ] || fail "unedited template should be drift, got $STATUS: $OUT"
 for kind in forge entrypoint entrypoint-cmd port file; do
-  echo "$OUT" | grep -q "DRIFT $kind: .*unfilled template placeholder" \
+  grep -q "DRIFT $kind: .*unfilled template placeholder" <<<"$OUT" \
     || fail "unedited template did not flag the $kind placeholder: $OUT"
 done
 
@@ -174,11 +174,11 @@ DOC
 STATUS=0
 OUT="$("$SCRIPT" "$UNSAFE" 2>/dev/null)" || STATUS=$?
 [ "$STATUS" -eq 1 ] || fail "malformed markers should be drift, got $STATUS: $OUT"
-echo "$OUT" | grep -q "DRIFT entrypoint:.*not a repo-relative path" \
+grep -q "DRIFT entrypoint:.*not a repo-relative path" <<<"$OUT" \
   || fail "absolute entrypoint path not rejected: $OUT"
-echo "$OUT" | grep -q "DRIFT file:.*not a repo-relative path" \
+grep -q "DRIFT file:.*not a repo-relative path" <<<"$OUT" \
   || fail "traversing file path not rejected: $OUT"
-echo "$OUT" | grep -q "DRIFT port:.*not a number" \
+grep -q "DRIFT port:.*not a number" <<<"$OUT" \
   || fail "non-numeric port not rejected: $OUT"
 
 # --- a repo has one origin, so two forge markers are a document error ---
@@ -188,7 +188,7 @@ printf '<!-- drift:forge gitlab -->\n' >> "$TWOFORGE/docs/agents/verification.md
 STATUS=0
 OUT="$("$SCRIPT" "$TWOFORGE" 2>/dev/null)" || STATUS=$?
 [ "$STATUS" -eq 1 ] || fail "two forge markers should be drift, got $STATUS: $OUT"
-echo "$OUT" | grep -q "a repo has one origin" || fail "duplicate forge not reported: $OUT"
+grep -q "a repo has one origin" <<<"$OUT" || fail "duplicate forge not reported: $OUT"
 
 # --- a repo documented as having no forge, and having none, is clean ---
 NOFORGE="$TMP_DIR/noforge"
@@ -197,7 +197,7 @@ git -C "$NOFORGE" remote remove origin
 sed 's/drift:forge github/drift:forge none/' "$REPO/docs/agents/verification.md" \
   > "$NOFORGE/docs/agents/verification.md"
 OUT="$("$SCRIPT" "$NOFORGE")" || fail "documented-none repo should exit 0: $OUT"
-echo "$OUT" | grep -q "ok    forge: no remote, as documented" \
+grep -q "ok    forge: no remote, as documented" <<<"$OUT" \
   || fail "documented-none branch not reported ok: $OUT"
 
 # --- usage errors ---

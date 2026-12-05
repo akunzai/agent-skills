@@ -29,7 +29,7 @@ require() {
   # require <file> <extended-regex> <message>
   local folded
   folded="$(fold_prose < "$1" 2>/dev/null || true)"
-  printf '%s' "$folded" | grep -qiE "$2" || fail "$3"
+  grep -qiE "$2" <<<"$folded" || fail "$3"
 }
 
 pr="docs/agents/pull-request.md"
@@ -69,7 +69,7 @@ require "$pr" 'pull request' "$pr never says pull request"
 # "the `gh` CLI" both name it, while a hyphen (gh-pages) does not.
 require "$pr" '(^|[^a-z-])gh([^a-z-]|$)' "$pr does not use the gh CLI"
 # A passing mention of GitLab's term is fine; leading with it is not.
-if head -n 15 "$pr" | grep -qiE 'merge request'; then
+if grep -qiE 'merge request' < <(head -n 15 "$pr"); then
   fail "$pr opens with GitLab vocabulary"
 fi
 if grep -qE '(^|[^a-z])glab ' "$pr"; then

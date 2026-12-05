@@ -211,7 +211,7 @@ for row in 'zizmor	1.30.1	1.30.1	up-to-date' \
   'agentsview	0.45.0	0.45.0	up-to-date' \
   'skillspector	2.13.0	2.13.0	up-to-date' \
   'model-signing	1.2.0	1.2.0	up-to-date'; do
-  printf '%s\n' "$LIST_OUT" | grep -qF "$row" \
+  grep -qF "$row" <<<"$LIST_OUT" \
     || fail "--list is missing expected row '$row' after applying every tool. Got:\n$LIST_OUT"
 done
 

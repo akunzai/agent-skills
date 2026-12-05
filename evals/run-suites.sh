@@ -59,7 +59,7 @@ suites_from_diff() {
     exit 2
   fi
   files=$(git diff --name-only origin/main...HEAD)
-  if printf '%s\n' "$files" | grep -Eq \
+  if grep -Eq <<<"$files" \
     '^(\.github/workflows/waza-eval\.yml|\.waza\.yaml|mise\.toml|evals/run-suites\.sh)$'; then
     all_suites
     return

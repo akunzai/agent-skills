@@ -23,7 +23,7 @@ VOCAB="$(awk '
   on && /^\| `[a-z-]+` \|/ { split($0, a, "`"); print a[2] }
 ' "$SECURITY_MD")"
 [ -n "$VOCAB" ] || fail "no capability vocabulary found between the markers in SECURITY.md"
-printf '%s\n' "$VOCAB" | grep -qx none || fail "vocabulary in SECURITY.md lacks 'none'"
+grep -qx none <<<"$VOCAB" || fail "vocabulary in SECURITY.md lacks 'none'"
 
 # Print metadata.capabilities from a SKILL.md's frontmatter, or nothing.
 capabilities_of() {
@@ -60,7 +60,7 @@ check_tree() {
       if [ -z "$term" ]; then
         echo "$rel: empty capability in '$value'"
         problems=$((problems + 1))
-      elif ! printf '%s\n' "$VOCAB" | grep -qxF -- "$term"; then
+      elif ! grep -qxF -- "$term" <<<"$VOCAB"; then
         echo "$rel: unknown capability '$term' (vocabulary: SECURITY.md)"
         problems=$((problems + 1))
       elif [[ "$seen" == *",$term,"* ]]; then
@@ -92,7 +92,7 @@ expect_reject() {
   if out="$(check_tree "$TMP_DIR/$1")"; then
     fail "fixture '$1' should be rejected"
   fi
-  printf '%s\n' "$out" | grep -qF -- "$2" || fail "fixture '$1' did not report '$2': $out"
+  grep -qF -- "$2" <<<"$out" || fail "fixture '$1' did not report '$2': $out"
 }
 
 write_skill ok $'metadata:\n  replaces: old\n  capabilities: shell, network\n'

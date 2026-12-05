@@ -14,7 +14,7 @@ fail() {
   exit 1
 }
 
-head -1 "$ROOT_DIR/LICENSE" | grep -qx "$LICENSE_ID License" \
+grep -qx "$LICENSE_ID License" < <(head -1 "$ROOT_DIR/LICENSE") \
   || fail "LICENSE is no longer $LICENSE_ID; update LICENSE_ID and every SKILL.md"
 
 # Print each top-level key of a SKILL.md's frontmatter, one per line.
@@ -76,7 +76,7 @@ expect_reject() {
   if out="$(check_tree "$TMP_DIR/$1")"; then
     fail "fixture '$1' should be rejected"
   fi
-  printf '%s\n' "$out" | grep -qF -- "$2" || fail "fixture '$1' did not report '$2': $out"
+  grep -qF -- "$2" <<<"$out" || fail "fixture '$1' did not report '$2': $out"
 }
 
 write_skill ok $'license: MIT\ndisable-model-invocation: true\nargument-hint: "[id]"\ncompatibility: Requires git\nmetadata:\n  capabilities: shell\n  paths: nested keys are not top-level\n'

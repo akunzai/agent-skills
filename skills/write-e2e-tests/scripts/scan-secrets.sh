@@ -20,13 +20,13 @@ fi
 matches() {
   local text=$1
   local pattern=$2
-  printf '%s\n' "$text" | grep -E -q -- "$pattern"
+  grep -E -q -- "$pattern" <<<"$text"
 }
 
 matches_i() {
   local text=$1
   local pattern=$2
-  printf '%s\n' "$text" | grep -E -qi -- "$pattern"
+  grep -E -qi -- "$pattern" <<<"$text"
 }
 
 # High-confidence shapes. Categories are the report vocabulary tests lock.

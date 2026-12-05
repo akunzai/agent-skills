@@ -1408,16 +1408,16 @@ http_status() {
 }
 
 [ "$(http_status "$BASE/")" = "200" ] || fail "fixture public page should be served"
-curl -s "$BASE/" | grep -q 'id="search-modal"' || fail "fixture public page should contain search modal"
-curl -s "$BASE/" | grep -q 'id="menu-toggle"' || fail "fixture public page should have an RWD menu toggle"
+grep -q 'id="search-modal"' < <(curl -s "$BASE/") || fail "fixture public page should contain search modal"
+grep -q 'id="menu-toggle"' < <(curl -s "$BASE/") || fail "fixture public page should have an RWD menu toggle"
 [ "$(http_status "$BASE/app")" = "302" ] || fail "fixture protected page should redirect without a cookie"
 [ "$(http_status -H 'Cookie: walkthrough_session=1' "$BASE/app")" = "200" ] \
   || fail "fixture protected page should be served with a session cookie"
-curl -s -H 'Cookie: walkthrough_session=1' "$BASE/app" | grep -q 'id="menu-toggle"' \
+grep -q 'id="menu-toggle"' < <(curl -s -H 'Cookie: walkthrough_session=1' "$BASE/app") \
   || fail "fixture dashboard page should have an RWD menu toggle"
 [ "$(http_status -d 'username=a&password=b' "$BASE/login")" = "302" ] || fail "fixture login should redirect"
-curl -s -D- -o /dev/null --max-time 5 -d 'username=a&password=b' "$BASE/login" \
-  | grep -qi '^set-cookie: walkthrough_session=' || fail "fixture login should set the session cookie"
+grep -qi '^set-cookie: walkthrough_session=' \
+  < <(curl -s -D- -o /dev/null --max-time 5 -d 'username=a&password=b' "$BASE/login") || fail "fixture login should set the session cookie"
 
 # The sign-in example types a password on camera: it reaches the form and signs
 # in, and neither the password nor any caption drawn on the way carries it.
@@ -1621,7 +1621,7 @@ node "$RENDER" --video "$TMP_DIR/src.mp4" --clicks "$TMP_DIR/render.clicks.jsonl
 [ -s "$TMP_DIR/out.mp4" ] || fail "render-auto-zoom wrote an empty file"
 
 PROBE="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -show_entries format=duration -of csv=p=0 "$TMP_DIR/out.mp4")"
-echo "$PROBE" | grep -q '1280,720' || fail "rendered video is not 1280x720: $PROBE"
+grep -q '1280,720' <<<"$PROBE" || fail "rendered video is not 1280x720: $PROBE"
 DUR="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$TMP_DIR/out.mp4")"
 node -e "const d=Number(process.argv[1]); if (!(d>=2.5 && d<=3.5)) process.exit(1)" "$DUR" \
   || fail "rendered duration $DUR not ~3s"
