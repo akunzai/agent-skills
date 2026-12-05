@@ -764,14 +764,36 @@ inject_rules() {
     '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$ctx}}'
 }
 
+should_stop_playback_on_prompt() {
+  local is_antigravity="$1" input="$2" invocation_num transcript last_role
+  if [[ "$is_antigravity" != 1 ]]; then
+    return 0
+  fi
+  [[ -f "$PID_FILE" ]] || return 1
+  invocation_num="$(printf '%s' "$input" | jq -r 'if has("invocationNum") then (.invocationNum | tostring) else "" end' 2>/dev/null || true)"
+  [[ "$invocation_num" == "0" ]] || return 1
+  transcript="$(printf '%s' "$input" | jq -r '.transcriptPath // .transcript_path // empty' 2>/dev/null || true)"
+  if [[ -n "$transcript" && -f "$transcript" ]]; then
+    last_role="$(jq -Rrs '[split("\n")[] | fromjson? | select(type == "object" and (.type == "USER_INPUT" or .type == "PLANNER_RESPONSE")) | .type] | last // empty' "$transcript" 2>/dev/null || true)"
+    [[ "$last_role" == "USER_INPUT" ]]
+    return $?
+  fi
+  return 0
+}
+
 cmd_hook_prompt() {
   local input session_id is_antigravity=0
   input="$(cat)"
-  stop_playback
-  command -v jq >/dev/null 2>&1 || exit 0
+  if ! command -v jq >/dev/null 2>&1; then
+    [[ -z "${ANTIGRAVITY_AGENT:-}" ]] && stop_playback
+    exit 0
+  fi
   session_id="$(printf '%s' "$input" | jq -r '.session_id // .conversationId // empty' 2>/dev/null || true)"
   if [[ -n "$(printf '%s' "$input" | jq -r '.conversationId // empty' 2>/dev/null || true)" || -n "${ANTIGRAVITY_AGENT:-}" ]]; then
     is_antigravity=1
+  fi
+  if should_stop_playback_on_prompt "$is_antigravity" "$input"; then
+    stop_playback
   fi
   claim_pending "$session_id"
   if session_enabled "$session_id"; then
@@ -806,10 +828,10 @@ cmd_hook_stop() {
     transcript="$(printf '%s' "$input" | jq -r '.transcriptPath // .transcript_path // empty' 2>/dev/null || true)"
     if [[ -n "$transcript" && -f "$transcript" ]]; then
       # Antigravity uses PLANNER_RESPONSE with .content
-      message="$(jq -r 'select(.type=="PLANNER_RESPONSE" and .content != null and (.content | length > 0)) | .content' "$transcript" 2>/dev/null | tail -n 1 || true)"
+      message="$(jq -Rrs '[split("\n")[] | fromjson? | select(type == "object" and .type=="PLANNER_RESPONSE" and (.content | type == "string") and (.content | length > 0)) | .content] | last // empty' "$transcript" 2>/dev/null || true)"
       # Copilot CLI uses assistant.message with .data.content
       if [[ -z "$message" ]]; then
-        message="$(jq -r 'select(.type=="assistant.message" and .data.content != null and (.data.content | length > 0)) | .data.content' "$transcript" 2>/dev/null | tail -n 1 || true)"
+        message="$(jq -Rrs '[split("\n")[] | fromjson? | select(type == "object" and .type=="assistant.message" and (.data.content | type == "string") and (.data.content | length > 0)) | .data.content] | last // empty' "$transcript" 2>/dev/null || true)"
       fi
     fi
   fi
