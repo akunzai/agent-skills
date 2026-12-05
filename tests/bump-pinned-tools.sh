@@ -38,6 +38,7 @@ chmod +x "$REPO/scripts/bump-pinned-tools.sh"
 # something to test.
 grep -v '^gitleaks = ' "$ROOT_DIR/mise.toml" | sed -E \
   -e 's/^zizmor = "[0-9.]+"/zizmor = "1.30.1"/' \
+  -e 's/^shellcheck = "[0-9.]+"/shellcheck = "0.11.0"/' \
   -e '/^\[tools\."github:microsoft\/waza"\]/,/^\[/ s/^version = "[0-9.]+"/version = "0.38.7"/' \
   -e 's/("github:kenn-io\/agentsview" = ")v[0-9]+\.[0-9]+\.[0-9]+/\1v0.44.0/' \
   -e 's/^SKILLSPECTOR_REF="[0-9a-f]{40}" # v[0-9.]+$/SKILLSPECTOR_REF="c7958a3268d9498644b22edb75d0f051bbc8cbfc" # v2.12.0/' \
@@ -98,8 +99,8 @@ field() {
 # Compared whole, so a tool added to scripts/bump-pinned-tools.sh's
 # TOOL_ORDER fails here until the copy pins it to a fixed start too.
 START_PINS="$(run_script --list | sed 1d | cut -f1,2)" || fail "--list failed on the fixture copy"
-EXPECTED_PINS="$(printf '%s\t%s\n' zizmor 1.30.1 gitleaks - waza 0.38.7 \
-  agentsview 0.44.0 skillspector 2.12.0 model-signing 1.1.1)"
+EXPECTED_PINS="$(printf '%s\t%s\n' zizmor 1.30.1 gitleaks - shellcheck 0.11.0 \
+  waza 0.38.7 agentsview 0.44.0 skillspector 2.12.0 model-signing 1.1.1)"
 [ "$START_PINS" = "$EXPECTED_PINS" ] \
   || fail "copy did not start from the fixed pins (new tool, or a pin's format changed?).
 Want:
@@ -115,6 +116,8 @@ printf 'v1.30.1\n' >"$FIXTURES/zizmorcore_zizmor.tags"
 # gitleaks: starts unpinned in the copy; the first assertion below needs no
 # fixture.
 printf 'v8.30.1\nv8.31.0\n' >"$FIXTURES/gitleaks_gitleaks.tags"
+
+printf 'v0.11.0\nv0.12.0\n' >"$FIXTURES/koalaman_shellcheck.tags"
 
 # waza: includes a non-semver release tag (the azd extension release the
 # repo's own mise.toml comment warns about) that must be filtered out
@@ -156,6 +159,13 @@ OUT="$(run_script --apply gitleaks)"
 grep -qF 'gitleaks = "8.31.0"' "$MISE_TOML" || fail "mise.toml gitleaks pin was not rewritten"
 grep -qF 'gitleaks = "8.30.1"' "$MISE_TOML" && fail "old gitleaks pin still present in mise.toml"
 
+# --- 3b. shellcheck: a plain [tools] pin, same arm as zizmor/gitleaks -------
+OUT="$(run_script --apply shellcheck)"
+[ "$(field changed "$OUT")" = "true" ] || fail "shellcheck apply did not report a change: $OUT"
+[ "$(field new_version "$OUT")" = "0.12.0" ] || fail "shellcheck resolved wrong version: $OUT"
+grep -qxF 'shellcheck = "0.12.0"' "$MISE_TOML" || fail "mise.toml shellcheck pin was not rewritten"
+grep -qF 'shellcheck = "0.11.0"' "$MISE_TOML" && fail "old shellcheck pin still present in mise.toml"
+
 # --- 4. waza: mise.toml only (workflow edits need a `workflows` token), and the azd-ext tag must be ignored -----------------
 OUT="$(run_script --apply waza)"
 [ "$(field changed "$OUT")" = "true" ] || fail "waza apply did not report a change: $OUT"
@@ -196,7 +206,7 @@ grep -qxF 'MODEL_SIGNING_VERSION="1.2.0"' "$SIGN_SKILLS" \
 grep -qF '1.1.1' "$SIGN_SKILLS" && fail "old model-signing version still present in sign-skills.sh"
 
 # --- 7. "latest" (unpinned) tools are never touched -------------------------
-for entry in 'shellcheck = "latest"' 'actionlint = "latest"' 'uv = "latest"' 'jq = "latest"'; do
+for entry in 'actionlint = "latest"' 'uv = "latest"' 'jq = "latest"'; do
   grep -qF "$entry" "$MISE_TOML" || fail "mise.toml '$entry' was modified or removed"
 done
 LATEST_LINES_AFTER="$(grep -cE '"latest"' "$MISE_TOML")"
@@ -207,6 +217,7 @@ LATEST_LINES_AFTER="$(grep -cE '"latest"' "$MISE_TOML")"
 LIST_OUT="$(run_script --list)"
 for row in 'zizmor	1.30.1	1.30.1	up-to-date' \
   'gitleaks	8.31.0	8.31.0	up-to-date' \
+  'shellcheck	0.12.0	0.12.0	up-to-date' \
   'waza	0.39.0	0.39.0	up-to-date' \
   'agentsview	0.45.0	0.45.0	up-to-date' \
   'skillspector	2.13.0	2.13.0	up-to-date' \

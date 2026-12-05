@@ -1,5 +1,4 @@
 [tools]
-shellcheck = "latest"
 actionlint = "latest"
 uv = "latest"
 jq = "latest"
@@ -13,6 +12,11 @@ zizmor = "1.33.1"
 # can change between releases, so a scan that passes today must not start
 # failing CI on an unrelated tool bump.
 gitleaks = "8.30.1"
+
+# Pinned exact for the same reason as zizmor: ShellCheck adds new warnings
+# in minor releases (0.12.0 added SC2337), so unchanged scripts on main must
+# not start failing lint on an unrelated tool bump.
+shellcheck = "0.12.0"
 
 # Pin the CLI tag. GitHub /releases/latest is the azd-ext release, and
 # mise 2026.8.6 cannot resolve latest+version_prefix=v (empty version list).

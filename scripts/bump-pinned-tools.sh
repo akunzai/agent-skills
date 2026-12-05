@@ -28,7 +28,7 @@ AGENTSVIEW_RESUME_SKILL="$ROOT_DIR/skills/agentsview-resume/SKILL.md"
 SIGN_SKILLS_SH="$ROOT_DIR/scripts/sign-skills.sh"
 
 # Fixed processing order for --list; --apply takes any one of these names.
-TOOL_ORDER=(zizmor gitleaks waza agentsview skillspector model-signing)
+TOOL_ORDER=(zizmor gitleaks shellcheck waza agentsview skillspector model-signing)
 
 usage() {
   cat <<'EOF'
@@ -42,14 +42,14 @@ Usage: bump-pinned-tools.sh --list
                   slice lands), is reported as an untouched no-op.
   -h, --help      Show this help
 
-Tools: zizmor gitleaks waza agentsview skillspector model-signing
+Tools: zizmor gitleaks shellcheck waza agentsview skillspector model-signing
 EOF
 }
 
 # --- GitHub repo each pin tracks --------------------------------------------
 #
 # Plain `[tools]` exact pins (mise.toml `name = "X.Y.Z"`, GitHub tag
-# `vX.Y.Z`) are the `zizmor|gitleaks` arm below: adding a new one is one
+# `vX.Y.Z`) are the `zizmor|gitleaks|shellcheck` arm below: adding a new one is one
 # line here plus one line in TOOL_ORDER above -- current_simple/apply_simple
 # already handle any name routed through them. waza, agentsview, and
 # skillspector are special-cased because each pins the same version across
@@ -60,6 +60,7 @@ repo_for() {
   case "$1" in
     zizmor) echo "zizmorcore/zizmor" ;;
     gitleaks) echo "gitleaks/gitleaks" ;;
+    shellcheck) echo "koalaman/shellcheck" ;;
     waza) echo "microsoft/waza" ;;
     agentsview) echo "kenn-io/agentsview" ;;
     skillspector) echo "NVIDIA/SkillSpector" ;;
@@ -141,7 +142,7 @@ current_model_signing() {
 current_version_for() {
   local name="$1"
   case "$name" in
-    zizmor | gitleaks) current_simple "$name" ;;
+    zizmor | gitleaks | shellcheck) current_simple "$name" ;;
     waza) current_waza ;;
     agentsview) current_agentsview ;;
     skillspector) current_skillspector_version ;;
@@ -242,7 +243,7 @@ do_apply() {
   fi
 
   case "$name" in
-    zizmor | gitleaks) apply_simple "$name" "$new" ;;
+    zizmor | gitleaks | shellcheck) apply_simple "$name" "$new" ;;
     waza) apply_waza "$new" ;;
     agentsview) apply_agentsview "$new" ;;
     model-signing) apply_model_signing "$new" ;;
