@@ -26,6 +26,23 @@ jobs:
             || { echo "::error::tag $GITHUB_REF_NAME points at a commit not on main"; exit 1; }
 
       - name: Create the release with generated notes
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+        run: |
+          notes=$(cat <<'EOF'
+          ## Upgrade
+
+          With [Skills Manager](https://github.com/akunzai/skills-manager) (recommended):
+
+          ```bash
+          skills update
+          ```
+
+          Or with `npx skills`:
+
+          ```bash
+          npx skills update
+          ```
+          EOF
+          )
+          gh release create "$GITHUB_REF_NAME" --verify-tag --notes "$notes" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
