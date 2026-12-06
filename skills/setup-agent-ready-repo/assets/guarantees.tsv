@@ -36,6 +36,8 @@ request	the language requests are written in	write [^.]*(titles|descriptions)	pu
 request	commit messages staying English	commit[^.]*english|english[^.]*commit	pull-request.md, opening paragraph
 request	which diagram belongs to which change	mermaid|flowchart|sequencediagram|erdiagram	pull-request.md, Description shape
 request	the rule against personally identifiable information	personally identifiable|\bPII\b	pull-request.md, Description shape
+request	the risk tier every request states	risk tier	pull-request.md, Risk tier
+request	that an agent's approval never counts as a person's	(agent|bot)[^.]*approval[^.]*never counts	pull-request.md, Risk tier
 request	the paths exempt from landing with tests	exempt|excluded	pull-request.md, Tests land with the behaviour
 request	that a request is opened only when asked for	only when asked|developer ask	pull-request.md, Preparing
 request	the CLI that opens and updates requests	(gh pr|glab mr) (create|edit|update)	pull-request.md, Preparing

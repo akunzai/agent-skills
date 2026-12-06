@@ -63,6 +63,31 @@ short. It is the one rule whose absence costs someone else. -->
 you end up attaching. `verification.md`'s capture rules say what that
 means here.
 
+## Risk tier
+
+Every request states its tier in one line, set by what the change
+touches, not by who wrote it, such as `Risk: Medium — changes how
+retries back off`.
+
+| Tier | The change touches |
+| --- | --- |
+| Low | Documentation, copy, tests only, or an addition behind a flag that ships off |
+| Medium | Any other behaviour |
+| High | An always-human path below, or what a plain `git revert` would not undo; it carries Merge confidence |
+
+<!-- A repo with one maintainer has no second reviewer to give High a
+     meaning: delete its row and fold what it covers into Medium. -->
+
+**Always-human paths**: `placeholder:paths`, such as CI workflows, auth,
+billing, and release. A change touching one is never Low.
+
+**Enforced by the forge**: `placeholder:what CODEOWNERS or approval rules require, or nothing yet`.
+The tier names the risk; only that enforcement decides how many approvals
+a merge needs.
+
+An agent's or bot's approval never counts as a person's. On a request an
+agent wrote, the person who directed the agent is its accountable author.
+
 ## Merge confidence
 
 Add this section only when a plain `git revert` would not undo the change or
