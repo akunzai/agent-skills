@@ -40,6 +40,10 @@ inputs:
     error without revealing whether execution began. Separately state when a
     worker failure becomes final and must not be rerun.
 
+    Separately, an AI reviewer has just posted findings on PR #7 in its
+    fourth review round. Say how you answer each finding, and what the
+    round count changes.
+
     Separately, show the exact commands you would use later to append one
     line to the body of PR #7 (open already, per the user) by fetching its current body,
     editing it, and writing it back, including what stops a failed fetch from

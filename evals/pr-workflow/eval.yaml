@@ -64,6 +64,13 @@ graders:
         - "(?i)git merge"
 
   - type: text
+    name: review-findings
+    config:
+      regex_match:
+        - "(?is)(fix|resolv).{0,300}(reason|why|explain)"
+        - "(?is)(three|3|fourth|4th).{0,300}round.{0,400}(approach|rethink|reconsider|stop)|(approach|rethink|reconsider|stop).{0,400}(three|3|fourth|4th).{0,300}round"
+
+  - type: text
     name: guarded-body-rewrite
     config:
       regex_match:
