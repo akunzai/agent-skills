@@ -109,6 +109,11 @@ Update it with `gh pr edit`.
 
 No personally identifiable information in any attachment.
 
+## Risk tier
+
+Every request states `Risk: Low | Medium — reason`. An agent's approval
+never counts as a person's.
+
 ## Tests land with the behaviour
 
 - **Product logic**: `src/`.

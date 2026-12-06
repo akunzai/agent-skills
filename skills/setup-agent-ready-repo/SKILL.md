@@ -116,7 +116,8 @@ wins.
 
 Then propose rather than interview. Probe and offer a concrete default
 the developer confirms or edits: the source paths whose changes must
-land with tests, which of the repo's existing labels an agent should
+land with tests, the always-human paths and what the forge enforces on
+them today, which of the repo's existing labels an agent should
 apply, the request-title convention, and where issues are tracked.
 
 Where issues are tracked, the probes behind those defaults, a forge-native
@@ -176,9 +177,10 @@ in the hand-back that `agents-md` should audit it.
 
 Offer each on its own confirmation: **mocks** for a dependency that
 cannot run locally, **a remote test environment**, **port allocation**
-when several agents work the repo at once, and **a forge-native template
-skeleton**. Scope, tool choice and the credential rule for the first
-three: [verification.md](references/verification.md); for the skeleton:
+when several agents work the repo at once, **a forge-native template
+skeleton**, and **forge approval settings**. Scope, tool choice and the
+credential rule for the first three:
+[verification.md](references/verification.md); for the last two:
 [ticket-and-pr.md](references/ticket-and-pr.md).
 
 **Done when** each offer has been accepted or declined on the record.

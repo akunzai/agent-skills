@@ -28,6 +28,13 @@ skill's.
   label vocabulary, or importing one from another project, produces
   labels nobody uses; a missing label is a conversation with the
   maintainer.
+- **Always-human paths and their enforcement**: read `CODEOWNERS`
+  (`.github/`, `.gitlab/`, `docs/`, or the root) and the default branch's
+  rules (`gh api repos/{owner}/{repo}/rules/branches/<default>`; on GitLab,
+  `glab api projects/:id/approval_rules`). Read only. A response that does
+  not settle what is enforced, a permission error included, is recorded as
+  unknown, never guessed. Propose CI workflows plus whatever those files
+  already single out.
 - **Request titles**: read the convention from merged requests
   (`gh pr list --state merged --limit 30 --json title`,
   `glab mr list --merged`).
@@ -39,6 +46,23 @@ Where the repo already has `.github/PULL_REQUEST_TEMPLATE.md` or
 structure and the document says so. Generating one is opt-in, produces a
 skeleton only, and marks any Related Issue section as dropped when no
 issue is tracked.
+
+## Forge approval settings
+
+The request document records the tier and what the forge enforces; it
+cannot make the forge enforce anything. Changing protection is a repo
+admin's act, so this offer writes a checklist into `verification.md`'s
+Human prerequisites and changes no setting:
+
+- [ ] `CODEOWNERS` lists the always-human paths, and the default branch
+      requires code-owner review.
+- [ ] New commits dismiss earlier approvals.
+- [ ] No bot account is a required approver.
+- [ ] Unresolved review threads block the merge.
+
+On GitHub, where the `claude-approvals` skill is installed, approving
+low-risk changes automatically is its job; point there rather than
+describing a policy file here.
 
 ## Body shape
 
