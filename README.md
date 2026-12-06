@@ -127,32 +127,6 @@ durable) when recording.
 Autonomous recurrence-prevention after solving a problem stays with `agents-md`'s
 Prevent Recurrence mechanism.
 
-**Project memory storage migration:** project directories now use the project
-name without a local-path hash suffix, so same-name projects share memory
-across machines. Agents offer a confirmed, one-time
-[migration of all projects](skills/agents-memory/references/project-memory-migration.md),
-preserving conflicting notes and a verified backup. Old directories are removed
-after verification; a synced completion marker disables
-later legacy scans and prompts.
-
-<details>
-<summary>Migrating from <code>to-memory</code> or the <code>mem-*</code> skills</summary>
-
-The original `memory` skill was split into the `mem-*` family (`mem-auto`,
-`mem-clean`, `mem-promote`, `mem-recall`, `mem-setup`, and `mem-sync`), then
-consolidated into `to-memory`, now renamed `agents-memory`. These legacy names
-may remain visible in public registries because of historical install data,
-but are no longer maintained. To move off `to-memory`, remove it and add the
-new name:
-
-```bash
-skills rm to-memory && skills add akunzai/agent-skills --skill agents-memory
-# or, with npx skills
-npx skills remove to-memory && npx skills add akunzai/agent-skills@agents-memory
-```
-
-</details>
-
 #### [`agentsview-extract`](skills/agentsview-extract/SKILL.md)
 
 Persist gotchas, preferences, or a repeated workflow from recorded agent history into `AGENTS.md` or a new skill. After confirmation, installs AgentsView and the official `agentsview-finding-history` skill when they are missing.
@@ -171,20 +145,6 @@ current repository, then stops for your call.
 Record a website walkthrough as a demo video with auto-zoom on clicks.
 Playwright captures the viewport; a click log drives zoom clusters in the
 rendered video.
-
-<details>
-<summary>Migrating from <code>to-walkthrough-video</code></summary>
-
-Formerly `to-walkthrough-video`. To move off it, remove it and add the new
-name:
-
-```bash
-skills rm to-walkthrough-video && skills add akunzai/agent-skills --skill record-walkthrough
-# or, with npx skills
-npx skills remove to-walkthrough-video && npx skills add akunzai/agent-skills@record-walkthrough
-```
-
-</details>
 
 ## Plugins
 
