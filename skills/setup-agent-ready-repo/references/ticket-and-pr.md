@@ -35,9 +35,11 @@ skill's.
   not settle what is enforced, a permission error included, is recorded as
   unknown, never guessed. Propose CI workflows plus whatever those files
   already single out.
-- **Request titles**: read the convention from merged requests
-  (`gh pr list --state merged --limit 30 --json title`,
-  `glab mr list --merged`).
+- **Request titles**: default to no Conventional Commit prefix, whatever
+  merged history shows; a prefix in old titles is a habit, not a rule.
+  Propose one only where the developer names a tool that reads the title
+  (release notes built from titles, a commitlint check on them), and then
+  match what that tool expects.
 
 ## A forge-native request template
 

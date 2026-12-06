@@ -15,10 +15,12 @@ is authoritative on structure. What follows only adds what it does not say. -->
 ## Preparing
 
 - Work on a feature branch. Never prepare a request from the default branch.
-- <Use a concise descriptive title with no Conventional Commit prefix,
-  because one request may carry more than one kind of change. | Prefix the
-  title with a Conventional Commit type, matching this repo's merged
-  history.> Delete the alternative that does not apply.
+- Use a concise descriptive title with no Conventional Commit prefix,
+  because one request may carry more than one kind of change.
+  <Only where the developer named a tool that reads the title (release
+  notes built from titles, a commitlint check on them): prefix the title
+  with a Conventional Commit type, matching it.> Delete that line unless
+  it applies.
 - Link the issue in the template's Related Issue section (`Closes #<n>`). If
   there is no tracked issue, drop the section — never leave an unlinked
   `Closes #` or empty issue marker.
