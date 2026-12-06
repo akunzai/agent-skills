@@ -228,9 +228,11 @@ force a Major catalog tag:
 
 Whenever a single skill is renamed, removed, or changes where or how it
 stores data, still include the migration path for installed users even when
-the release is a Minor: add a migration note (with exact commands when manual
-action is needed) to `README.md` or the skill's references, and declare the
-old name with `metadata.replaces` in a renamed skill's frontmatter.
+the release is a Minor: label the PR `breaking` and document the migration
+steps in the PR description for the release notes (or in the skill's
+`references/` when an agent runs the migration) rather than in `README.md`,
+and declare the old name with `metadata.replaces` in a renamed skill's
+frontmatter.
 
 ```bash
 git tag v1.2.0 origin/main && git push origin v1.2.0
