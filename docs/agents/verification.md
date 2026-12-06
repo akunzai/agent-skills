@@ -41,6 +41,12 @@ What that lookup cannot give:
 | SKILL.md token budget (3000, `.waza.yaml`) | `waza tokens compare origin/main --skills --threshold 10 --strict` |
 | This document still matching the repo | `bash skills/setup-agent-ready-repo/scripts/check-drift.sh --run-entrypoint .` |
 
+**A flaky test gets its cause fixed.** A sleep, a retry until green, or a
+skip only hides it. Where the cause cannot be found, delete the test and say
+why in the request. The Waza suite retry in `docs/evals/waza.md` absorbs model
+noise, not a flaky test: a suite that passes only on retry again and again is
+the same defect.
+
 `mise run test` runs `tests/agentsview-cli-contract.sh` through the
 `test-agentsview-contract` task, which supplies the CLI; running that one file
 directly with `bash` fails for want of the binary.

@@ -132,6 +132,8 @@ npm test
 
 **Proof it ran**: the command exits zero.
 
+A flaky test gets its cause fixed, or is deleted with the reason recorded.
+
 ## Human prerequisites
 
 - [ ] Install Node.
