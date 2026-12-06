@@ -64,6 +64,30 @@ What follows only adds what it does not say. Its checklist line "Tests pass
   the scope (`docs: …`). Choose this independently of the PR title.
 - `tidy-commits` cleans WIP noise before the request is opened.
 
+## Risk tier
+
+Every request states its tier in one line, set by what the change
+touches, not by who wrote it, such as `Risk: Low — fixes a typo in
+docs/evals/waza.md`. With one
+maintainer there is no second reviewer to give a higher tier a meaning.
+
+| Tier | The change touches |
+| --- | --- |
+| Low | Documentation or tests only. A `SKILL.md` description or trigger list is behaviour, never Low |
+| Medium | Any other behaviour, any always-human path, or what a plain `git revert` would not undo, which also carries Merge confidence |
+
+**Always-human paths**: `.github/workflows/`, `scripts/sign-skills.sh`,
+`.skillspector-baseline.yaml` (it suppresses security findings), the
+`[tools]` pins in `mise.toml`, and `SECURITY.md`. A change touching one is
+never Low.
+
+**Enforced by the forge**: nothing yet. There is no `CODEOWNERS`, and the
+default branch's rules block only deletion and non-fast-forward pushes. The
+tier names the risk; it does not add a required approval.
+
+An agent's or bot's approval never counts as a person's. On a request an
+agent wrote, the person who directed the agent is its accountable author.
+
 ## Merge confidence
 
 Add this section only when a plain `git revert` would not undo the change or
