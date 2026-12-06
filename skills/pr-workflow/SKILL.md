@@ -97,4 +97,13 @@ gh pr create --title "<type>(<scope>): <summary>" --body "<description>"
 gh pr edit <pr_number> --title "<updated_title>" --body "<updated_body>"
 ```
 
+### Review Findings
+
+- **Answer every finding** (human, AI, or security scan): fix it, or resolve
+  its thread with a one-line reason. A bug the PR did not introduce gets a
+  follow-up issue instead.
+- **Fix the class**: fix every instance of a named bug kind in one commit.
+- **Round cap**: after three review-and-fix rounds, stop and ask the
+  developer whether the approach needs rethinking.
+
 **Guard body rewrites**: fetch, edit, and write back a PR/MR/issue body in one `set -euo pipefail` block; never write an empty or shrunken body (`test -s`) — see [body-rewrite.md](references/body-rewrite.md).
