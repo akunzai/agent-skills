@@ -38,6 +38,13 @@ Put these to the user with the other Decide options:
   raw responses, including authenticated ones that return data. Error and
   status responses never reach the serializer, so they hide a changed wire
   format.
+  That diff is the oracle only once it is quiet. Normalize what may
+  legitimately differ (header order, whitespace, timestamps, generated ids)
+  in the diff tool, and record every intended difference in an
+  approved-changes list in the upgrade state; any other difference is a bug
+  or an unapproved breaking change. Widen the inputs past the hand-written
+  requests with generated ones, or recorded traffic replayed from secret-free
+  test data.
   Pin every setting the code under test reads, environment variables and
   config-file defaults included: a runner left with a developer setup
   script's machine-level variables flips the result on that runner alone.
