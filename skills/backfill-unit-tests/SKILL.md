@@ -77,8 +77,8 @@ test type instead.
    Both exceptions are skip-and-report-by-default guardrails, not absolute bans: if
    the user's request explicitly asked for bug fixes or refactoring as part
    of this task, do them — otherwise skip means skip. Report every skip —
-   which gap, and whether it was untestable or a suspected bug — alongside
-   the generated tests when the task finishes.
+   which gap, and whether it was untestable, a suspected bug, or flaky
+   (step 7) — alongside the generated tests when the task finishes.
 
 6. **Validate.** Run these gates in the primary agent: step 7 repairs from
    their output and Mutation-lite reads each failure, so the output has to
@@ -86,7 +86,9 @@ test type instead.
    - **Build** — the full workspace builds/compiles, not just the new test
      file in isolation.
    - **Discoverable** — the project's actual test-run command finds and
-     executes the new tests.
+     executes the new tests, and they pass on three consecutive runs. A
+     test that passes only sometimes gets its cause fixed; a sleep, retry,
+     or skip hides the cause instead.
    - **Mutation-lite** — break a small piece of the corresponding
      implementation, confirm the new test fails, restore it, confirm the
      test passes again. Catches tests that pass no matter what the code
@@ -101,7 +103,8 @@ test type instead.
 7. **On failure**, attempt an automatic fix and re-validate, up to 2 attempts.
    Still failing after that — stop and report the failure and its likely
    cause. Don't loop indefinitely, and don't hand back a test that hasn't
-   passed all three gates.
+   passed all three gates. A test still flaky at that point is deleted and
+   reported as a skip with its symptom.
 
 ## Worker routing
 
