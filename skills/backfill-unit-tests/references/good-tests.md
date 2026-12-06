@@ -12,6 +12,16 @@ passes by construction and proves nothing; `expect(add(2, 3)).toBe(5)` does.
 The mutation-lite gate in the main workflow exists to catch this class of
 test if one slips through.
 
+**Properties where the project already has a library.** With fast-check,
+Hypothesis, proptest, FsCheck, or the like already a dependency, pin a rule
+that holds for every input as a property rather than a few examples:
+round-trip (decode of encode returns the original), idempotency (applying
+twice equals once), an invariant (a balance never goes negative), or
+equivalence (an optimized or new implementation agrees with the reference
+one the repo still carries). Generated inputs do not share the bias of
+hand-picked ones, which is the bias a backfill most risks. Without such a
+library, write examples; adding one is the user's dependency decision.
+
 **Mock only at system boundaries** — external APIs, databases, time,
 randomness, the filesystem. Never mock your own modules or anything you
 control.
