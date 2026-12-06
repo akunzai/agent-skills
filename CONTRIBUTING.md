@@ -177,14 +177,20 @@ Register the test in `.github/workflows/tests.yml` under an appropriate job.
 
 Installed plugins update only when the manifest `version` string changes;
 which runtime keys updates on which manifest is in `docs/agents/harnesses.md`.
-When shipped files under `plugins/<name>/` change, bump `version` in both
-`plugins/<name>/.claude-plugin/plugin.json` and
-`plugins/<name>/.codex-plugin/plugin.json` and keep them equal. Patch for
-text or script fixes, minor for new roles or contracts, major for breaking
-role names or permission boundaries. `tests/plugin-version-bump.sh`
-enforces the bump. The repository-root lifecycle manager copies Codex personal
-agents as a plugin post-action, so run root `scripts/upgrade.sh` after a
-release.
+Each plugin under `plugins/<name>/` is an independently installed unit with
+its own semver `version`: when shipped files under `plugins/<name>/` change,
+bump `version` in both `plugins/<name>/.claude-plugin/plugin.json` and
+`plugins/<name>/.codex-plugin/plugin.json` and keep them equal.
+
+- **Major**: existing users must reconfigure, reinstall, or adapt to broken
+  hook, role-name, or permission-boundary contracts.
+- **Minor**: new roles, hooks, runtime support, or backward-compatible
+  contracts.
+- **Patch**: text, script, or compatibility fixes.
+
+`tests/plugin-version-bump.sh` enforces the bump. The repository-root
+lifecycle manager copies Codex personal agents as a plugin post-action, so
+run root `scripts/upgrade.sh` after a release.
 
 Catalog skills under `skills/` are not plugins. Do not add them to
 `.claude-plugin/marketplace.json` or `.agents/plugins/marketplace.json`.
@@ -195,25 +201,36 @@ Skills**); it has no `version` and is not installable as a plugin.
 
 ## Catalog releases
 
-Catalog skills under `skills/` share one repository version, a semver tag
-`vMAJOR.MINOR.PATCH`. Installers track the branch by content hash, not by
-tag, so a release exists for readers: pushing a tag that points at `main`
-runs `.github/workflows/release.yml`, which publishes a GitHub Release with
-notes grouped by pull-request label. `.github/workflows/pr-labeler.yml`
-derives the category label from the branch prefix (`feat/`, `fix/`, `docs/`,
-`ci/`, `refactor/`, `test/`, `chore/`). PR titles can use plain language; set
-`breaking` or `plugin-breaking` explicitly for breaking changes. Legacy
-Conventional Commit `!` titles still infer the release label: a plugin scope
-(or `plugins`) gets `plugin-breaking`, which has its own release-notes section
-and does not count toward a Major catalog release. Titles without that prefix
-preserve manually assigned release labels.
+Catalog skills under `skills/` are independent skills that share one
+repository version, a semver tag `vMAJOR.MINOR.PATCH`. Installers track the
+branch by content hash, not by tag, so a release exists for readers: pushing
+a tag that points at `main` runs `.github/workflows/release.yml`, which
+publishes a GitHub Release with notes grouped by pull-request label.
+`.github/workflows/pr-labeler.yml` derives the category label from the branch
+prefix (`feat/`, `fix/`, `docs/`, `ci/`, `refactor/`, `test/`, `chore/`). PR
+titles can use plain language; set `breaking` or `plugin-breaking` explicitly
+when a change needs user attention or migration. Legacy Conventional Commit
+`!` titles still infer the release label: a plugin scope (or `plugins`) gets
+`plugin-breaking`, which has its own release-notes section. Titles without
+that prefix preserve manually assigned release labels.
 
-- **Major**: a skill is renamed or removed, loses a trigger, or changes where
-  or how it stores data — anything an installed user must act on. Add a
-  README migration note with the exact commands, and declare the old name
-  with `metadata.replaces` in the renamed skill's frontmatter.
-- **Minor**: a new skill, or a new capability or trigger in an existing one.
+Because skills are installed and used independently rather than as one
+coupled library, the `breaking` label surfaces user-facing migrations and
+removals at the top of the release notes — it does **not** automatically
+force a Major catalog tag:
+
+- **Major**: reserved for major milestones decided by the maintainer, not
+  tied to specific breaking-change criteria.
+- **Minor**: a new skill, a new capability or trigger in an existing skill,
+  or a single-skill removal, rename, trigger change (for example, making a
+  skill manual-only), or storage migration.
 - **Patch**: fixes, wording, tests, and evals.
+
+Whenever a single skill is renamed, removed, or changes where or how it
+stores data, still include the migration path for installed users even when
+the release is a Minor: add a migration note (with exact commands when manual
+action is needed) to `README.md` or the skill's references, and declare the
+old name with `metadata.replaces` in a renamed skill's frontmatter.
 
 ```bash
 git tag v1.2.0 origin/main && git push origin v1.2.0
