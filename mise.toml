@@ -108,7 +108,7 @@ run = '''
 set +e
 set -u
 set -o pipefail
-SKILLSPECTOR_REF="c323ad4c43e3c8f2de051572cc25b2711d11e648" # v2.13.7
+SKILLSPECTOR_REF="9af01233e8f77a83c230829787e243e56d5c24e7" # v2.13.9
 SKILLSPECTOR="uvx --python 3.12 --from git+https://github.com/NVIDIA/skillspector.git@${SKILLSPECTOR_REF} skillspector"
 BASELINE=".skillspector-baseline.yaml"
 exit_code=0
