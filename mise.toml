@@ -21,7 +21,7 @@ shellcheck = "0.12.0"
 # Pin the CLI tag. GitHub /releases/latest is the azd-ext release, and
 # mise 2026.8.6 cannot resolve latest+version_prefix=v (empty version list).
 [tools."github:microsoft/waza"]
-version = "0.42.1"
+version = "0.42.2"
 version_prefix = "v"
 
 [tasks.test]
