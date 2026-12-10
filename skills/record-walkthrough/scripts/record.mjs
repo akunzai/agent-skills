@@ -41,9 +41,9 @@ function printUsage(stream) {
                   [--check-prereqs]
 
 Drive a Playwright walkthrough with a pointer, click echo, and auto-zoom.
-Prefer --out *.mp4 (smallest output). Auto-zoom works on both WebM and MP4,
-but requires ffmpeg.
-Without ffmpeg, output is raw WebM without zoom (pointer & click echo only).
+Prefer --out *.mp4. Auto-zoom needs ffmpeg, which also encodes MP4 as H.264.
+Without ffmpeg, output has no zoom: .mp4 is Chromium's own AV1 encode
+(Playwright 1.66+), .webm the raw VP9 capture.
 `);
 }
 
@@ -180,6 +180,17 @@ export function parseArgs(argv) {
     }
   }
   return args;
+}
+
+export function isMp4File(file) {
+  const head = Buffer.alloc(8);
+  const fd = fs.openSync(file, "r");
+  try {
+    fs.readSync(fd, head, 0, 8, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  return head.toString("latin1", 4, 8) === "ftyp";
 }
 
 function hasFfmpeg() {
@@ -363,7 +374,7 @@ export async function checkPrereqs(options = {}) {
   } else {
     const advice = getFfmpegInstallAdvice(options);
     result.messages.push(
-      `ffmpeg: not found on PATH (raw WebM recording works, but auto-zoom and MP4 conversion require ffmpeg. ${advice})`,
+      `ffmpeg: not found on PATH (recording works without auto-zoom: .mp4 as AV1 with Playwright 1.66+, else .webm. Auto-zoom and H.264 MP4 need ffmpeg. ${advice})`,
     );
   }
 
@@ -1502,9 +1513,17 @@ export async function recordWalkthrough(options) {
   const outPath = path.resolve(options.out);
   const wantWebm = /\.webm$/i.test(outPath);
   const ffmpeg = hasFfmpeg();
-  if (!ffmpeg && !wantWebm) {
+  // Without ffmpeg, Chromium writes the .mp4 itself (Playwright 1.66+): AV1,
+  // no zoom. Safari plays AV1 only in part, so ffmpeg's H.264 wins when present.
+  const nativeMp4 = !ffmpeg && /\.mp4$/i.test(outPath);
+  if (!ffmpeg && !wantWebm && !nativeMp4) {
     const advice = getFfmpegInstallAdvice();
-    throw new Error(`ffmpeg is required for auto-zoom, and for any output that is not .webm. ${advice}`);
+    throw new Error(`ffmpeg is required for auto-zoom, and for any output that is not .mp4 or .webm. ${advice}`);
+  }
+  if (nativeMp4) {
+    process.stderr.write(
+      `warning: ffmpeg not found: writing AV1 MP4 without auto-zoom; Safari plays AV1 only in part. ${getFfmpegInstallAdvice()}\n`,
+    );
   }
   const playwright = options.playwright ?? (await loadPlaywright());
   const device = resolveDevice(playwright, scenario);
@@ -1564,7 +1583,7 @@ export async function recordWalkthrough(options) {
     failureStem: outPath.replace(/\.(mp4|webm)$/i, ""),
     touch: Boolean(contextOptions.hasTouch),
   };
-  const rawPath = path.join(tmp, "raw.webm");
+  const rawPath = path.join(tmp, nativeMp4 ? "raw.mp4" : "raw.webm");
   let statusBar = null;
 
   try {
@@ -1597,7 +1616,9 @@ export async function recordWalkthrough(options) {
     state.startedAt = Date.now();
     await syncCursor(page, state);
     await runScenario(page, scenario, log, state);
-    await sleep(600);
+    // Chromium's MP4 writes a frame only on change, plus one about every
+    // second: hold long enough that the still last screen still gets one.
+    await sleep(nativeMp4 ? 1300 : 600);
   } catch (error) {
     await page.screencast.stop().catch(() => {});
     await statusBar?.stop();
@@ -1638,6 +1659,13 @@ export async function recordWalkthrough(options) {
     } else {
       if (ffmpeg && !wantWebm) {
         await transcode({ video: rawPath, out: outPath });
+      } else if (nativeMp4 && !isMp4File(rawPath)) {
+        // Before 1.66, Playwright writes WebM whatever the extension says.
+        const fallback = `${stem}.webm`;
+        fs.copyFileSync(rawPath, fallback);
+        throw new Error(
+          `this Playwright writes WebM only, so an .mp4 without ffmpeg needs Playwright 1.66 or newer. The recording was saved as ${fallback}`,
+        );
       } else {
         fs.copyFileSync(rawPath, outPath);
       }
@@ -1843,7 +1871,7 @@ export async function main(argv = process.argv.slice(2), io = process) {
     const prereqs = await checkPrereqs();
     const stream = prereqs.ok ? io.stdout : io.stderr;
     stream.write(
-      `${prereqs.ok ? (prereqs.ffmpeg ? "Prerequisites satisfied" : "Prerequisites satisfied, but ffmpeg is missing (raw WebM only)") : "Prerequisites check failed"}:\n${prereqs.messages.map((m) => `  - ${m}`).join("\n")}\n`,
+      `${prereqs.ok ? (prereqs.ffmpeg ? "Prerequisites satisfied" : "Prerequisites satisfied, but ffmpeg is missing (no auto-zoom)") : "Prerequisites check failed"}:\n${prereqs.messages.map((m) => `  - ${m}`).join("\n")}\n`,
     );
     return prereqs.ok ? 0 : 1;
   }

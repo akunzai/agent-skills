@@ -19,14 +19,14 @@ Scripts live in `scripts/` next to this file.
 ## Prerequisites
 
 - Node.js or Bun (`bun scripts/record.mjs` works too; under Yarn PnP, run `yarn node scripts/record.mjs`)
-- Playwright 1.59+ with Chromium (global npm/pnpm/Yarn Classic/Bun, cwd, or `PLAYWRIGHT_DIR`)
-- `ffmpeg` on PATH for auto-zoom (both `.webm` and `.mp4`), and whenever `.mp4` output is requested
+- Playwright 1.59+ with Chromium (global npm/pnpm/Yarn Classic/Bun, cwd, or `PLAYWRIGHT_DIR`); 1.66+ for `.mp4` without ffmpeg
+- `ffmpeg` on PATH for auto-zoom and H.264 `.mp4`
 
 Check first with `node scripts/record.mjs --check-prereqs`. Exit 0 means recording works, not that ffmpeg is present: read the `ffmpeg:` line. Where it says missing, check `command -v ffmpeg` and `mise ls ffmpeg` before installing, since a mise-managed ffmpeg can exist yet be off this shell's PATH.
 
 When missing, ask the user for confirmation before installing:
 - Playwright: recommend `npm i -g playwright && npx playwright install chromium` (global avoids repo pollution; or `-D`).
-- `ffmpeg` (for `.mp4` or auto-zoom): recommend `mise use -g ffmpeg` (or platform manager `brew`/`apt`/`winget`, or installing `mise`). Or ask if the user prefers degrading to raw `.webm` without auto-zoom.
+- `ffmpeg` (for auto-zoom and H.264): recommend `mise use -g ffmpeg` (or platform manager `brew`/`apt`/`winget`, or installing `mise`). Or ask if the user prefers a recording without auto-zoom.
 
 ## Workflow
 
@@ -112,19 +112,21 @@ node scripts/record.mjs --scenario scenario.json --out demo.mp4
 node scripts/record.mjs --connect http://127.0.0.1:9222 --scenario scenario.json --out demo.mp4
 ```
 
-The `--out` extension picks the container. Default to `.mp4` (smallest, and
-plays in every browser and PR preview); use `.webm` only without ffmpeg or
-when the user asks for it.
+The `--out` extension picks the container. Default to `.mp4`; use `.webm`
+when the user asks for it. With ffmpeg, `.mp4` is H.264 and plays in every
+browser and PR preview. Without it, the video has no auto-zoom (pointer and
+click echo are still included), and `.mp4` is Chromium's own AV1 encode,
+which needs Playwright 1.66+ and which Safari plays only in part.
 
 Leave this step when the video, `demo.clicks.jsonl`, and `demo.zooms.json`
 exist and the zoom file has `"status": "ok"` with one region per click
-cluster. Without ffmpeg, output is raw `.webm` without auto-zoom (pointer and
-click echo are still included), and the zoom file still lists the clusters.
+cluster. Without ffmpeg the zoom file still lists the clusters.
 
 A passing zoom file says nothing about the picture. Before handing back, pull a
-frame from the last step (`ffmpeg -sseof -1 -i demo.mp4 -frames:v 1 last.png`)
-and look at it: the result the flow was meant to end on, such as the new row,
-must be in frame, and a page you scrolled must have reached its end.
+frame from the last step (`ffmpeg -sseof -1 -i demo.mp4 -frames:v 1 last.png`;
+without ffmpeg, open the video) and look at it: the result the flow was meant
+to end on, such as the new row, must be in frame, and a page you scrolled must
+have reached its end.
 
 3. **Hand back.** Give the user the video path.
 
