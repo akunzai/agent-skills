@@ -17,7 +17,7 @@ silently ignored.
 | `cursor` | A macOS-style arrow travels to each target, swaps to a pointing hand or I-beam while resting on it, fades out when idle, and a click or double-click leaves a fading blue ring | No arrow, and the mouse moves straight to its target instead of sweeping hover states along a path nobody can see |
 | `cursorAutoHide` | The pointer fades when idle and while the keyboard is in use (see Pointer) | The pointer stays on screen throughout |
 | `captions` | A caption names each interaction while it happens | Nothing is drawn |
-| `zoom` | ffmpeg zooms into each click, panning from one to the next when they come close together | No zoom is applied. A `.webm` output is the raw capture; any other container is still re-encoded by ffmpeg. `.clicks.jsonl` and `.zooms.json` are written either way |
+| `zoom` | ffmpeg zooms into each click, panning from one to the next when they come close together | No zoom is applied. A `.webm` output is the raw capture; any other container is still re-encoded by ffmpeg, or, without ffmpeg, an `.mp4` is Chromium's own AV1 encode. `.clicks.jsonl` and `.zooms.json` are written either way |
 
 Turning `zoom` off does not throw the zoom data away, so you can record once
 and decide later:
@@ -174,7 +174,7 @@ key presses and no composition. The candidate window a real user would see
 never appears, and the text simply materialises. A caption is the only thing
 that explains where it came from.
 
-## Why Playwright 1.59
+## Why Playwright 1.59, and 1.66 for MP4
 
 Capture runs through `page.screencast`, added in 1.59, rather than the
 context-level `recordVideo`. Recording therefore starts where the walkthrough
@@ -182,5 +182,14 @@ starts instead of when the page is created, so no preamble has to be trimmed
 back off, and the same call works on a page that already exists. Captions use
 `screencast.showOverlay` from the same release.
 
+From 1.66, a `screencast.start` path ending in `.mp4` makes Chromium encode
+AV1 into MP4 itself; older releases write WebM under any name. `record.mjs`
+uses it only without ffmpeg, because ffmpeg's H.264 plays where AV1 does not
+(Safari supports AV1 only in part) and auto-zoom re-encodes anyway. That MP4
+is variable frame rate: Chromium adds a frame on each change and about once a
+second otherwise, so the recording holds 1.3s after the last step to keep the
+final still screen in the file.
+
 `record.mjs` says so plainly when the installed Playwright is older, rather
-than failing somewhere deep.
+than failing somewhere deep: a missing `page.screencast` fails before
+recording, and a WebM written for an `.mp4` is kept as `.webm` beside it.

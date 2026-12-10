@@ -103,7 +103,7 @@ fi
 node --input-type=module <<EOF || fail "record helper exports"
 import fs from "node:fs";
 import path from "node:path";
-import { bringOverlayToFront, findTopLayerHost, parseArgs, resolveContextOptions, resolveViewport, resolvePauseMs, checkPrereqs, getGlobalNodeDirs, loadPlaywright, getFfmpegInstallAdvice, pickLatestDevice, resolveDevice, targetPoint, ensureSignedIn } from "file://${RECORD}";
+import { bringOverlayToFront, findTopLayerHost, parseArgs, resolveContextOptions, resolveViewport, resolvePauseMs, checkPrereqs, getGlobalNodeDirs, loadPlaywright, getFfmpegInstallAdvice, isMp4File, pickLatestDevice, resolveDevice, targetPoint, ensureSignedIn } from "file://${RECORD}";
 
 const fail = (message) => {
   console.error(message);
@@ -196,6 +196,13 @@ if (!mockPrereqsNoFfmpeg.messages.some((m) => m.includes("mise use -g ffmpeg") &
 
 if (!mockPrereqsNoFfmpeg.messages.some((m) => m.includes("command -v ffmpeg") && m.includes("mise ls ffmpeg"))) {
   fail("checkPrereqs with missing ffmpeg should first point at an installed-but-off-PATH ffmpeg");
+}
+
+// Playwright before 1.66 writes WebM under an .mp4 name: the box header tells.
+fs.writeFileSync("${TMP_DIR}/mp4.bin", Buffer.from("000000246674797069736f6d", "hex"));
+fs.writeFileSync("${TMP_DIR}/webm.bin", Buffer.from("1a45dfa39f4286810142f781", "hex"));
+if (!isMp4File("${TMP_DIR}/mp4.bin") || isMp4File("${TMP_DIR}/webm.bin")) {
+  fail("isMp4File should tell an MP4 ftyp box from a WebM header");
 }
 
 const macMiseAdvice = getFfmpegInstallAdvice({ hasMise: () => true, platform: "darwin" });
