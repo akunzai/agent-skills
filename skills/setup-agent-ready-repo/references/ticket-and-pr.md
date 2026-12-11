@@ -133,6 +133,17 @@ compares rather than infers.
   `<!-- screenshot pending: before -->`,
   `<!-- screenshot pending: after -->`,
   `<!-- recording pending: <what it should show> -->`.
+- **A rule nobody checks erodes.** In one repo whose request document
+  already required before/after screenshots, 11 of 19 merged requests
+  that changed views or styles carried no attachment. Where the team
+  agrees, propose a request-pipeline job that fails when the diff
+  touches UI paths and the description has neither an upload link nor
+  an explicit opt-out with a reason (`<!-- no-visual: <reason> -->`).
+  Read the full description through the API: GitLab's
+  `CI_MERGE_REQUEST_DESCRIPTION` stops at 2700 characters. Editing a
+  description starts no pipeline, so the failure message says to retry
+  the job. Propose it; do not add it unasked, since it gates every
+  contributor.
 - Recordings go in as the forge's own inline player where one exists.
   Scope the recording to the flow, not to a whole test run, and stay
   under the forge's attachment cap.
