@@ -43,6 +43,11 @@ A brief listing only a screenshot CLI once captured a localized app in the
 automation's default English, in a repo whose rules preferred a walkthrough
 recorder. The scenario carries what that brief lacked.
 
+The trigger is the paths a slice touches, not its issue's wording. A
+feature built from a ticket that never mentioned screenshots, and a
+CSS-only fix described as a bug, both once merged with no capture
+because no acceptance line asked for one.
+
 At step 4, write the scenario into the slice's acceptance:
 
 - the entrypoint and port, the fixture data, and each step with the

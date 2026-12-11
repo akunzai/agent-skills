@@ -49,7 +49,7 @@ From skills this session can already see (harness skill list, or `skills ls --js
 
 Put absolute `SKILL.md` paths in the brief. That list is the full set the implementer reads.
 
-A slice whose acceptance includes screenshots or a recording gets that evidence at step 7, from a scenario you write now into its acceptance. Named: **Evidence capture** — `references/brief-elements.md`.
+A slice that changes what a user sees (views, styles, browser scripts, screens) gets screenshots or a recording at step 7, from a scenario you write now into its acceptance, whether or not its issue asks for them. Named: **Evidence capture** — `references/brief-elements.md`.
 
 **Done** when the brief lists those paths, or lists none, and a slice with visual evidence carries an **Evidence capture** scenario.
 
@@ -89,6 +89,6 @@ Read an existing review artifact's findings and summary. Open the diff only if t
 
 ## 8. Integrate
 
-You push, open the MR/PR, merge, and remove the worktree, branch, and slice-only resources; rebase after merge. Confirm with the user first when the project requires it.
+You push, open the MR/PR, merge, and remove the worktree, branch, and slice-only resources; rebase after merge. Confirm with the user first when the project requires it. A slice that changes what a user sees merges only with its evidence attached, even under a standing "merge when CI is green" authorization.
 
 **Done** when accepted commits are on the intended branch or MR, or you recorded why not.
