@@ -64,7 +64,12 @@ session="$(field '.session_id // .conversationId // .sessionId')"
 [[ -n "$transcript" && -f "$transcript" && -n "$session" ]] || pass
 
 state_dir="${REPLY_LANGUAGE_GUARD_STATE_DIR:-/tmp/reply-language-guard-${UID:-$(id -u)}}"
-mkdir -p "$state_dir" 2>/dev/null || pass
+# /tmp is shared and the name is predictable: use the directory only if it is
+# ours, private, and not a symlink someone planted. (Codex's workspace-write
+# sandbox allows /tmp but not the usual per-user state paths.)
+mkdir -m 700 "$state_dir" 2>/dev/null || true
+[[ -d "$state_dir" && ! -L "$state_dir" && -O "$state_dir" ]] || pass
+chmod 700 "$state_dir" 2>/dev/null || pass
 state_file="$state_dir/$(printf '%s' "$session" | tr -cd 'A-Za-z0-9._-').state"
 
 last_id="" calls=0 reminded_at="" user_lang=""
@@ -119,8 +124,13 @@ if [[ "$v_judged" == true ]]; then
   fi
 fi
 
-printf 'last_id=%s\ncalls=%s\nreminded_at=%s\nuser_lang=%s\n' \
-  "$last_id" "$calls" "$reminded_at" "$user_lang" > "$state_file" 2>/dev/null || true
+# Write a fresh file and rename it over the old one, so a symlink at the
+# state path is replaced rather than followed.
+tmp_state="$state_file.$$"
+if printf 'last_id=%s\ncalls=%s\nreminded_at=%s\nuser_lang=%s\n' \
+  "$last_id" "$calls" "$reminded_at" "$user_lang" > "$tmp_state" 2>/dev/null; then
+  mv -f "$tmp_state" "$state_file" 2>/dev/null || rm -f "$tmp_state"
+fi
 
 [[ "$remind" == 1 ]] || pass
 

@@ -162,6 +162,33 @@ reset_state
 run_guard turn "$T"
 [ "$STATUS" -eq 2 ] || fail "CRLF transcript was not parsed (got $STATUS)"
 
+# A state directory someone planted as a symlink is refused, failing open.
+reset_state
+mkdir -p "$TMP_DIR/elsewhere"
+ln -s "$TMP_DIR/elsewhere" "$REPLY_LANGUAGE_GUARD_STATE_DIR"
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; } > "$T"
+# Git Bash's ln -s copies unless native symlinks are enabled: check only a
+# real link.
+if [ -L "$REPLY_LANGUAGE_GUARD_STATE_DIR" ]; then
+  run_guard turn "$T"
+  [ "$STATUS" -eq 0 ] || fail "a symlinked state directory was used (got $STATUS)"
+  [ -z "$(ls -A "$TMP_DIR/elsewhere")" ] || fail "state was written through a symlinked directory"
+fi
+rm -rf "$REPLY_LANGUAGE_GUARD_STATE_DIR"
+
+# The state directory is private (Git Bash maps no POSIX modes onto NTFS).
+reset_state
+run_guard turn "$T"
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) ;;
+  *)
+    case "$(ls -ld "$REPLY_LANGUAGE_GUARD_STATE_DIR")" in
+      drwx------*) ;;
+      *) fail "state directory is not mode 700: $(ls -ld "$REPLY_LANGUAGE_GUARD_STATE_DIR")" ;;
+    esac
+    ;;
+esac
+
 # Missing transcript, Grok, and a missing jq all fail open.
 reset_state
 run_guard turn "$TMP_DIR/missing.jsonl"
