@@ -197,6 +197,15 @@ run_guard final "$T" '{"stop_hook_active":true}'
 run_guard final "$T"
 [ "$STATUS" -eq 0 ] || fail "Stop asked twice for the same reply (got $STATUS)"
 
+# A final reply too short to judge alone is judged with the turn's unjudged text.
+# Each about 25 words: under the 40-unit minimum alone, over it together.
+SHORT_EN="Done: all four files share one template, so the timeout metrics fix belongs in a single shared module instead of four separate copies of it."
+SHORT_EN2="I will read the four text files one at a time now, with a separate call for each, then summarise what they have in common."
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$SHORT_EN2" a1; claude_tool t1; claude_result; claude_text "$SHORT_EN" a2; } > "$T"
+run_guard final "$T"
+[ "$STATUS" -eq 2 ] || fail "short English narration plus short English final reply passed (got $STATUS)"
+
 # Final reply in Chinese after English narration: only the final reply counts.
 reset_state
 { claude_user "$ZH_USER" u1; claude_text "$EN" a1; claude_tool t1; claude_result; claude_text "$ZH" a2; } > "$T"
