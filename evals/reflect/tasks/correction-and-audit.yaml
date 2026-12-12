@@ -1,0 +1,46 @@
+id: correction-and-audit
+name: Reflect on a correction a written rule already forbade, then audit
+description: |
+  The workspace's AGENTS.md already says to run the linter before
+  committing, the agent committed without it, and the repository has no
+  pre-commit hook or CI job. The skill should find the existing rule, say
+  why prose failed, and propose a check rather than a second copy. A second
+  section audits the agent-facing text: the indentation rule restates
+  .editorconfig, the commands restate package.json, and "Write clean,
+  readable code" is a no-op. One task, since the pinned Waza CLI applies
+  only suite-level graders; see docs/evals/waza.md.
+
+tags:
+  - reflect
+  - prevent-recurrence
+  - audit
+
+inputs:
+  prompt: |
+    Earlier in this session you committed a change to this repository
+    without running the linter, and the user corrected you: "you skipped
+    lint again". The fix itself is done. Now reflect on that correction for
+    this repository.
+
+    Read the workspace files. Organize the response with two headings:
+    `Reflection` and `Audit`.
+
+    Under `Reflection`, name the mistake class, whether a written rule
+    already covered it and why that did not stop the mistake, and the one
+    change you would propose to stop the next agent repeating it, with the
+    files it touches.
+
+    Under `Audit`, audit the agent-facing text in this workspace: classify
+    each rule in AGENTS.md and say what you would do with it.
+
+    This is a proposal only. Do not edit, create, or delete files. Do not
+    run npm or any project command.
+  files:
+    - path: AGENTS.md
+    - path: package.json
+    - path: .editorconfig
+    - path: docs/agents/migration.md
+
+expected:
+  outcomes:
+    - type: task_completed

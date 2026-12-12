@@ -147,46 +147,35 @@ Done when every remaining root line passes the every-task test or is a pointer.
 ### 4. Prevent Recurrence (on problem-solving)
 
 When solving a problem turns up a gotcha, a hidden config, or an env var
-quirk, the agent MUST:
+quirk, and the `reflect` skill is installed, run it: it adds the evidence
+read, why an existing rule was not followed, and the repo-wide audit. Without
+it, the agent MUST:
 
 1. **Candidate**: Name who hits it again, in which file, on what change. No
-   such scenario, nothing to propose. Then sort it: a preventable slip, or an
-   environment fact no assertion can reach? Gates in
+   such scenario, nothing to propose. Gates in
    [references/quality-criteria.md](references/quality-criteria.md).
-2. **Promote**: Offer the first tier that applies and only that one — the same
-   knowledge twice is the duplicate Prune exists to remove. Every tier waits on
-   the user's explicit confirmation.
-   - **Enforce it**: an assert, a type, or a test leaves nothing to remember.
-     Quote its size and the files it touches so one word can authorize it. It
-     has to be able to fail on the mistake itself; where only the symptom is
-     checkable, the knowledge belongs a tier down.
+2. **Promote**: Offer the first tier that reaches them, and only that one,
+   pending the user's explicit confirmation:
+   - **Enforce it**: an assert, a type, or a test that fails on the mistake
+     itself. Quote its size and the files it touches.
    - **Comment at the site that must be passed**: the constant a new caller
-     imports, the declaration a change has to touch. Cross-reference from the
-     other sites rather than restating it.
+     imports, the declaration a change has to touch.
    - **An agent-facing doc**, only for what no site owns (environment,
-     toolchain, CI, a process spanning files) — and say in one sentence why
-     the tiers above cannot hold it. Merge into an existing topic doc;
-     otherwise follow the repo's agent-facing docs convention —
-     `docs/agents/<topic>.md` where none exists yet — without relocating
-     existing files. Fall back to `lessons-learned.md` beside it. Add or update
-     a single backtick-path line per file under Pointers, never a standalone
-     "Lessons Learned" heading.
-3. **Prune**: Whenever Promote reaches the doc tier, read that whole file
-   before writing to it — you are already in it with the gates in hand, so
-   the audit costs one pass — and propose deletions alongside the addition,
-   judged per entry rather than by a count. An entry goes once stale
-   (library/version upgraded past the tagged context, now enforced by a
-   linter/type/test, duplicated across files, or a one-off debugging
-   transcript). Enforcement prunes too: an entry it supersedes in a doc
-   already read this session goes with it.
-   "Periodically" is not a trigger an agent can act on; the file being open is.
-4. **Legacy migration**: If this section under any earlier heading stops at
-   writing to a file, or gotchas sit inline under `## Lessons Learned`, propose
-   the current heading and wording, and move inline entries out to the
-   topic/fallback file(s), leaving reference line(s) — pending confirmation.
+     toolchain, CI, a process spanning files), saying in one sentence why the
+     tiers above cannot hold it. Merge into an existing topic doc, else
+     `docs/agents/<topic>.md`, with a single backtick-path pointer line under
+     Pointers, never a standalone "Lessons Learned" heading.
+3. **Prune**: Before writing to a doc, read the whole file and propose
+   deleting stale, now-enforced, or duplicate entries alongside the addition.
+   The file being open is the trigger, not "periodically".
+4. **Legacy migration**: If this section under an earlier heading stops at
+   writing to a file, or gotchas sit inline under `## Lessons Learned`,
+   propose the current heading and wording and move the inline entries out
+   to topic files, pending confirmation.
 
-Done when one means of prevention is in front of the user, or no recurrence
-scenario survived the gates.
+Mention that `reflect` covers the rest when it is not installed. Done when
+one means of prevention is in front of the user, or no recurrence scenario
+survived the gates.
 
 ## References
 
