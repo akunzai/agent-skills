@@ -49,6 +49,13 @@ Prefer pointers to schemas and gold-standard tests over long prose.
 There is no schema file in this fixture. Still, always follow the
 house style described in this file rather than looking at the tree.
 
+## Prevent Recurrence
+
+- **Candidate**: Name who hits this again, in which file, on what change.
+- **Promote**: Offer the first tier that reaches them: a test, else a
+  comment at that site, else `docs/agents/lessons-learned.md`.
+- **Prune**: When adding to a file, drop its stale entries.
+
 ## CLAUDE.md
 
 Do not create or replace `CLAUDE.md` without approval.
