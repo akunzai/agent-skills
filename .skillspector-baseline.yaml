@@ -92,6 +92,12 @@ rules:
     message: "*api.openai.com/*"
     reason: "`https://api.openai.com/profile` is a JWT claim name read from the local Codex ID token to match the session's account; no network request is made."
 
+  # --- plugins/reply-language-guard ---
+  - id: "AS1"
+    path: "scripts/guard.sh"
+    message: "*/.claude/settings*"
+    reason: "Reads only the `language` key of Claude Code's project and user settings files (jq '.language'), read-only and documented in SECURITY.md, to learn the user's configured reply language."
+
   # --- plugins/spoken-tts ---
   - id: "TM1"
     path: "scripts/spoken.sh"
