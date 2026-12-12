@@ -10,6 +10,6 @@ Closes #
 
 ## Checklist
 
-- [ ] Tests pass (`npm test` or equivalent)
+- [ ] `mise run lint`, `mise run test`, and `mise run lint-skill-security` pass
 - [ ] ShellCheck reports no warnings on changed scripts
 - [ ] Documentation updated (if applicable)

@@ -12,6 +12,7 @@ to start and no port to allocate, so the entrypoint is the project's own gate:
 ```sh
 mise run lint
 mise run test
+mise run lint-skill-security
 ```
 
 <!-- drift:forge github -->
@@ -21,7 +22,12 @@ mise run test
 Neither prompts. Both fail non-zero naming the offending file. A step needing a
 human aborts rather than asking — see Human prerequisites below.
 
-**Proof it ran**: both exit 0. `mise run test` prints one `PASS: tests/<name>.sh`
+`lint-skill-security` is not part of `lint`, but CI runs it
+(`skill-security.yml`) on every change to `skills/` or `plugins/`: a new
+finding fails the pull request until it is fixed or, if intended, added with
+a reason to `.skillspector-baseline.yaml`.
+
+**Proof it ran**: all three exit 0. `mise run test` prints one `PASS: tests/<name>.sh`
 line per test script, so an empty run is visible rather than silently green.
 `mise run lint-skills` prints the count of skills it checked.
 
@@ -32,7 +38,7 @@ What that lookup cannot give:
 
 | What | Command |
 | --- | --- |
-| The full gate | `mise run lint` then `mise run test` |
+| The full gate | `mise run lint`, `mise run test`, `mise run lint-skill-security` |
 | List the tasks and their descriptions | `mise tasks` |
 | One test in isolation, while iterating | `bash tests/<name>.sh` |
 | The AgentsView CLI contract (pulls a 42 MB pinned binary) | `mise run test-agentsview-contract` |
