@@ -82,22 +82,29 @@ Run only when the user asks for it.
 
 1. **Inventory.** List every agent-facing text file with its byte size: the
    `AGENTS.md` / `CLAUDE.md` chain, rule files, skills, review standards, and
-   docs reached by a pointer. Read the repo's check commands and CI workflows.
-2. **Classify.** Sort every claim into one bucket:
+   docs reached by a pointer, following pointers transitively. Read the
+   repo's check commands and CI workflows; run one only if it changes
+   nothing and its output decides a finding.
+2. **Classify.** Sort every claim (by section in a long file) into one
+   bucket:
    - **Restates** code, config, scripts, or the tree: delete it; the
      environment is the source of truth.
    - **Enforceable**: convert it into a check that goes red on a violation,
      then delete the prose.
+   - **Site**: an invariant of one module: move it to a comment at that site.
    - **Judgement**: keep it only if concise, placed where its reader (the
      implementer or the reviewer) loads it.
+   Apply the prune triggers in `references/gates.md` to everything kept.
    Also flag no-ops, contradictions, unwired or broken checks, a missing
    guardrail, **tool economy** (expensive or repeated tool calls a script or
    command could replace), and **information access** (logs, services, or
    outputs the agent cannot see but needs).
-3. **Report.** Order findings by severity. Give the classification and a
-   proposed diff, and edit only after the user confirms. State that the
-   judgement text you kept is a hypothesis: no ablation tested whether it
-   changes behaviour.
+3. **Report.** Order findings by severity: **high** when following the text
+   makes an agent do the wrong thing (a broken pointer, a contradiction),
+   **medium** for drift, duplication, or an unenforced rule, **low** for
+   no-ops and leftovers. Give one proposed diff per finding (for a large
+   file, a sample and the rule). Edit only after the user confirms. State that the judgement text you kept
+   is a hypothesis: no ablation tested whether it changes behaviour.
 
 Done when every inventoried file is accounted for in the report.
 
