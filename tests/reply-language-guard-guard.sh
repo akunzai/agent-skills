@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT="$ROOT_DIR/plugins/reply-language-guard/scripts/guard.sh"
+
+fail() {
+  echo "reply-language-guard guard check failed: $*" >&2
+  exit 1
+}
+
+[ -x "$SCRIPT" ] || fail "$SCRIPT is missing or not executable"
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+export REPLY_LANGUAGE_GUARD_STATE_DIR="$TMP_DIR/state"
+# Hosts are told apart by environment; start every case from Claude Code.
+unset ANTIGRAVITY_AGENT ANTIGRAVITY_CONVERSATION_ID COPILOT_CLI PLUGIN_ROOT GROK_HOOK_EVENT
+
+EN="I have updated the configuration so the build reads the new settings file, then I ran the whole test suite again and every check passed. Next I will look at the remaining warnings in the linter output and fix the ones that come from this change before I report back."
+ZH="我已經更新設定，讓 build 讀取新的 settings 檔，接著重新執行整個測試套件，所有檢查都通過了。接下來我會看 linter 輸出裡剩下的警告，先修掉這次修改造成的部分，再向你回報結果。"
+ZH_USER="請幫我修好這個 build 的問題"
+SHORT_EN="Now let me check the logs."
+CODE_BLOCK=$'```\nThe quick brown fox jumps over the lazy dog again and again while the build runs every single test in the whole repository and prints a very long English log that should never count as prose.\n```'
+
+claude_user() { jq -nc --arg t "$1" --arg id "$2" '{type:"user",uuid:$id,message:{role:"user",content:$t}}'; }
+claude_meta() { jq -nc --arg t "$1" '{type:"user",isMeta:true,uuid:"meta",message:{role:"user",content:$t}}'; }
+claude_text() { jq -nc --arg t "$1" --arg id "$2" '{type:"assistant",uuid:$id,message:{role:"assistant",content:[{type:"text",text:$t}]}}'; }
+claude_tool() { jq -nc --arg id "$1" '{type:"assistant",uuid:$id,message:{role:"assistant",content:[{type:"tool_use",id:$id,name:"Bash",input:{}}]}}'; }
+claude_result() { jq -nc '{type:"user",uuid:"r",message:{role:"user",content:[{type:"tool_result",tool_use_id:"x",content:"ok"}]}}'; }
+
+# run_guard <mode> <transcript> [extra jq payload fields as JSON object]
+# Sets STATUS, OUT, ERR.
+run_guard() {
+  local mode="$1" transcript="$2" extra="${3:-{\}}"
+  local payload
+  payload="$(jq -nc --arg t "$transcript" --argjson e "$extra" \
+    '{session_id:"s",transcript_path:$t} + $e')"
+  set +e
+  OUT="$(printf '%s' "$payload" | "$SCRIPT" "$mode" 2>"$TMP_DIR/err")"
+  STATUS=$?
+  set -e
+  ERR="$(cat "$TMP_DIR/err")"
+}
+reset_state() { rm -rf "$REPLY_LANGUAGE_GUARD_STATE_DIR"; }
+
+T="$TMP_DIR/t.jsonl"
+
+JA="設定を更新して、ビルドが新しい設定ファイルを読み込むようにしました。その後、テストスイート全体をもう一度実行し、すべてのチェックが通りました。次に、リンターの出力に残っている警告を確認し、今回の変更が原因のものを修正してから報告します。"
+KO="빌드가 새 설정 파일을 읽도록 구성을 업데이트한 다음 전체 테스트 스위트를 다시 실행했고 모든 검사를 통과했습니다. 다음으로 린터 출력에 남은 경고를 살펴보고 이번 변경으로 생긴 경고를 고친 뒤 결과를 보고하겠습니다."
+JA_USER="このビルドの問題を直してください"
+KO_USER="이 빌드 문제를 고쳐 주세요"
+
+# Chinese user, English narration between tool calls: remind mid-turn.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; claude_tool t1; claude_result; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "English narration after a Chinese prompt did not exit 2 (got $STATUS)"
+case "$ERR" in *"in English, but the user writes in Chinese"*) ;; *) fail "reminder does not name both languages: $ERR" ;; esac
+
+# Nothing new since the last check: stay quiet.
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "re-judged text it had already reminded about"
+
+# New English inside the cooldown: stay quiet.
+claude_text "$EN" a2 >> "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "reminded again inside the cooldown"
+
+# Cooldown passed and new English: remind again.
+for i in 1 2 3; do claude_tool "c$i" >> "$T"; run_guard turn "$T"; done
+claude_text "$EN" a3 >> "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "did not remind again after the cooldown (got $STATUS)"
+
+# Chinese narration: quiet.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$ZH" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "Chinese narration was flagged"
+
+# Chinese with a long English code block: code does not count.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$ZH"$'\n'"$CODE_BLOCK" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "an English code block counted as prose"
+
+# Drift from one CJK language to another counts too.
+# expect_lang <user text> <agent text> <expected status> <label>
+expect_lang() {
+  reset_state
+  { claude_user "$1" u1; claude_text "$2" a1; } > "$T"
+  run_guard turn "$T"
+  [ "$STATUS" -eq "$3" ] || fail "$4 (got $STATUS: $ERR)"
+}
+expect_lang "$ZH_USER" "$JA" 2 "Japanese reply to a Chinese prompt was not flagged"
+case "$ERR" in *"in Japanese, but the user writes in Chinese"*) ;; *) fail "Japanese drift misnamed: $ERR" ;; esac
+expect_lang "$ZH_USER" "$KO" 2 "Korean reply to a Chinese prompt was not flagged"
+expect_lang "$JA_USER" "$JA" 0 "Japanese reply to a Japanese prompt was flagged"
+expect_lang "$JA_USER" "$ZH" 2 "Chinese reply to a Japanese prompt was not flagged"
+expect_lang "$JA_USER" "$EN" 2 "English reply to a Japanese prompt was not flagged"
+expect_lang "$KO_USER" "$KO" 0 "Korean reply to a Korean prompt was flagged"
+expect_lang "$KO_USER" "$JA" 2 "Japanese reply to a Korean prompt was not flagged"
+
+# English user: English replies are correct.
+reset_state
+{ claude_user "Please fix the build" u1; claude_text "$EN" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "English reply to an English prompt was flagged"
+
+# Too short to judge, then judged once enough text accumulates.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$SHORT_EN" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "a single short line was judged"
+claude_text "$EN" a2 >> "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "accumulated English narration was not judged (got $STATUS)"
+
+# Injected messages after the typed prompt do not change the user's language.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_meta "Base directory for this skill: follow these English instructions"
+  claude_user "<task-notification>A background task finished in English</task-notification>" n1
+  claude_user "<system-reminder>English reminder</system-reminder>" n2
+  claude_text "$EN" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "injected English messages masked the Chinese prompt (got $STATUS)"
+
+# Final reply in English: ask for a rewrite, once.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$ZH" a1; claude_tool t1; claude_result; claude_text "$EN" a2; } > "$T"
+run_guard final "$T"
+[ "$STATUS" -eq 2 ] || fail "English final reply was not blocked (got $STATUS)"
+case "$ERR" in *"Rewrite"*) ;; *) fail "final reminder does not ask for a rewrite: $ERR" ;; esac
+run_guard final "$T" '{"stop_hook_active":true}'
+[ "$STATUS" -eq 0 ] || fail "Stop blocked again while stop_hook_active"
+
+# Final reply in Chinese after English narration: only the final reply counts.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; claude_tool t1; claude_result; claude_text "$ZH" a2; } > "$T"
+run_guard final "$T"
+[ "$STATUS" -eq 0 ] || fail "Chinese final reply was blocked for earlier narration"
+
+# Subagent hooks are ignored.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; } > "$T"
+run_guard turn "$T" '{"agent_id":"sub-1"}'
+[ "$STATUS" -eq 0 ] || fail "a subagent's text was judged"
+
+# The typed prompt fell out of the tail window: reuse the cached verdict.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$ZH" a1; } > "$T"
+run_guard turn "$T"
+for i in $(seq 1 10); do claude_tool "w$i" >> "$T"; done
+claude_text "$EN" a2 >> "$T"
+REPLY_LANGUAGE_GUARD_WINDOW=3 run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "cached user language was not used outside the window (got $STATUS)"
+
+# CRLF transcript (Windows checkouts and tools).
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; } | sed 's/$/\r/' > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "CRLF transcript was not parsed (got $STATUS)"
+
+# Missing transcript, Grok, and a missing jq all fail open.
+reset_state
+run_guard turn "$TMP_DIR/missing.jsonl"
+[ "$STATUS" -eq 0 ] || fail "missing transcript did not fail open"
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; } > "$T"
+GROK_HOOK_EVENT=PostToolUse run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "Grok Build was not skipped"
+# Drop every PATH entry that holds jq rather than linking tools into a fresh
+# directory: Git Bash's programs need the DLLs beside them on Windows.
+NOJQ_PATH=""
+IFS=':' read -r -a path_dirs <<< "$PATH"
+for dir in "${path_dirs[@]}"; do
+  [ -n "$dir" ] || continue
+  [ -e "$dir/jq" ] || [ -e "$dir/jq.exe" ] || NOJQ_PATH="${NOJQ_PATH:+$NOJQ_PATH:}$dir"
+done
+BASH_BIN="$(command -v bash)"
+set +e
+OUT="$(printf '{}' | PATH="$NOJQ_PATH" ANTIGRAVITY_AGENT=1 "$BASH_BIN" "$SCRIPT" turn)"
+STATUS=$?
+set -e
+[ "$STATUS" -eq 0 ] && [ "$OUT" = "{}" ] || fail "missing jq did not fail open with {} (status $STATUS, out $OUT)"
+
+# Antigravity: inject an ephemeral message on stdout, exit 0.
+reset_state
+{ jq -nc --arg t "$ZH_USER" '{type:"USER_INPUT",source:"USER_EXPLICIT",step_index:0,content:$t}'
+  jq -nc --arg t "$EN" '{type:"PLANNER_RESPONSE",source:"MODEL",step_index:1,content:$t}'; } > "$T"
+set +e
+OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t,invocationNum:1}' \
+  | ANTIGRAVITY_AGENT=1 "$SCRIPT" turn)"
+STATUS=$?
+set -e
+[ "$STATUS" -eq 0 ] || fail "Antigravity hook did not exit 0"
+printf '%s' "$OUT" | jq -e '.injectSteps[0].ephemeralMessage | test("user.s language")' >/dev/null \
+  || fail "Antigravity hook did not inject the reminder: $OUT"
+reset_state
+{ jq -nc --arg t "$ZH_USER" '{type:"USER_INPUT",source:"USER_EXPLICIT",step_index:0,content:$t}'
+  jq -nc --arg t "$ZH" '{type:"PLANNER_RESPONSE",source:"MODEL",step_index:1,content:$t}'; } > "$T"
+OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t}' | ANTIGRAVITY_AGENT=1 "$SCRIPT" turn)"
+[ "$OUT" = "{}" ] || fail "Antigravity hook printed more than {} without drift: $OUT"
+
+# Codex rollout format.
+reset_state
+{ jq -nc '{type:"response_item",timestamp:"t0",payload:{type:"message",role:"user",content:[{type:"input_text",text:"<environment_context>cwd</environment_context>"}]}}'
+  jq -nc --arg t "$ZH_USER" '{type:"response_item",timestamp:"t1",payload:{type:"message",role:"user",content:[{type:"input_text",text:$t}]}}'
+  jq -nc --arg t "$EN" '{type:"response_item",timestamp:"t2",payload:{type:"message",role:"assistant",content:[{type:"output_text",text:$t}]}}'; } > "$T"
+PLUGIN_ROOT=/plugin run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "Codex drift was not detected (got $STATUS)"
+
+# Copilot CLI events format.
+reset_state
+{ jq -nc --arg t "$ZH_USER" '{type:"user.message",id:"e1",data:{content:$t}}'
+  jq -nc --arg t "$EN" '{type:"assistant.message",id:"e2",data:{content:$t}}'; } > "$T"
+COPILOT_CLI=1 PLUGIN_ROOT=/plugin run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "Copilot drift was not detected (got $STATUS)"
+
+echo "reply-language-guard guard checks passed"

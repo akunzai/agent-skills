@@ -1,0 +1,14 @@
+{
+  "name": "reply-language-guard",
+  "description": "Nudges the agent back to the user's language when its replies drift into another language, such as English or another CJK language, during long, tool-heavy turns, for users who write in Chinese, Japanese, or Korean.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Charley Wu"
+  },
+  "keywords": [
+    "language",
+    "i18n",
+    "hooks"
+  ],
+  "hooks": "./hooks/hooks.json"
+}

@@ -1,0 +1,11 @@
+{
+  "reply-language-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT:-.}/scripts/guard.sh turn",
+        "timeout": 10
+      }
+    ]
+  }
+}

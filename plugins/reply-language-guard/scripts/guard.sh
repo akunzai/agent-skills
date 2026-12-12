@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# reply-language-guard hook: when the user writes in Chinese, Japanese, or
+# Korean and the agent's user-facing text drifts into another language
+# (English, or another of the three), tell the agent once and let it carry on. A one-off reply-language setting fades over long,
+# tool-heavy turns; this hook only speaks up after the drift has happened.
+#
+# Usage (from the plugin hook manifests):
+#   guard.sh turn   PostToolUse (Claude Code, Codex, Copilot) or PreInvocation
+#                   (Antigravity): judge the text written since the last check.
+#   guard.sh final  Stop: judge the final reply; ask for a rewrite once.
+#
+# Fails open: no jq, no transcript, an unknown transcript format, or any parse
+# error leaves the turn alone. Antigravity always gets a JSON object on stdout.
+set -euo pipefail
+
+mode="${1:-turn}"
+# Parameter expansion, not dirname: nothing outside bash may be needed before
+# the jq check below, or a stripped PATH would fail closed.
+script_dir="${BASH_SOURCE[0]%/*}"
+[[ "$script_dir" != "${BASH_SOURCE[0]}" ]] || script_dir="."
+
+# Antigravity needs a JSON object on stdout even when nothing is injected.
+is_antigravity=0
+if [[ -n "${ANTIGRAVITY_AGENT:-}" || -n "${ANTIGRAVITY_CONVERSATION_ID:-}" ]]; then
+  is_antigravity=1
+fi
+
+pass() {
+  [[ "$is_antigravity" == 1 ]] && printf '{}\n'
+  exit 0
+}
+
+# Grok Build loads Claude Code plugin hooks but is not a supported runtime.
+[[ -z "${GROK_HOOK_EVENT:-}" ]] || exit 0
+[[ "$mode" == turn || "$mode" == final ]] || pass
+command -v jq >/dev/null 2>&1 || pass
+
+input="$(cat)"
+field() {
+  # jq on Windows can emit CRLF; strip it so values compare cleanly.
+  printf '%s' "$input" | jq -r "$1 // empty" 2>/dev/null | tr -d '\r' || true
+}
+
+# Host detection follows docs/agents/harnesses.md: check Copilot before the
+# bare PLUGIN_ROOT that Codex sets, because Copilot exports it too.
+if [[ "$is_antigravity" == 1 || -n "$(field '.conversationId')" ]]; then
+  is_antigravity=1
+  fmt="antigravity"
+elif [[ -n "${COPILOT_CLI:-}" ]]; then
+  fmt="copilot"
+elif [[ -n "${PLUGIN_ROOT:-}" ]]; then
+  fmt="codex"
+else
+  fmt="claude"
+fi
+
+# A subagent's text is not shown to the user.
+[[ -z "$(field '.agent_id')" ]] || pass
+# Stop already blocked once for this reply: never loop.
+[[ "$(field '.stop_hook_active')" != "true" ]] || pass
+
+transcript="$(field '.transcript_path // .transcriptPath')"
+session="$(field '.session_id // .conversationId // .sessionId')"
+[[ -n "$transcript" && -f "$transcript" && -n "$session" ]] || pass
+
+state_dir="${REPLY_LANGUAGE_GUARD_STATE_DIR:-/tmp/reply-language-guard-${UID:-$(id -u)}}"
+mkdir -p "$state_dir" 2>/dev/null || pass
+state_file="$state_dir/$(printf '%s' "$session" | tr -cd 'A-Za-z0-9._-').state"
+
+last_id="" calls=0 reminded_at="" user_lang=""
+if [[ -f "$state_file" ]]; then
+  while IFS='=' read -r key value; do
+    case "$key" in
+      last_id) last_id="$value" ;;
+      calls) [[ "$value" =~ ^[0-9]+$ ]] && calls="$value" ;;
+      reminded_at) [[ "$value" =~ ^[0-9]+$ ]] && reminded_at="$value" ;;
+      user_lang) [[ "$value" =~ ^(zh|ja|ko)?$ ]] && user_lang="$value" ;;
+    esac
+  done < <(tr -d '\r' < "$state_file")
+fi
+
+# Thresholds come from past Claude Code sessions in a Chinese-speaking
+# workflow: user-facing text sat below 0.1 or above 0.6 CJK share, almost
+# never between, and texts under ~40 CJK chars plus Latin words were too
+# short to judge reliably.
+min_units="${REPLY_LANGUAGE_GUARD_MIN_UNITS:-40}"
+threshold="${REPLY_LANGUAGE_GUARD_THRESHOLD:-0.3}"
+cooldown="${REPLY_LANGUAGE_GUARD_COOLDOWN:-5}"
+judge_mode="turn"
+[[ "$mode" == final ]] && judge_mode="final"
+
+# Only the transcript's tail is read: a long session's file runs to tens of
+# megabytes and this runs after every tool call.
+verdict="$(tail -n "${REPLY_LANGUAGE_GUARD_WINDOW:-3000}" "$transcript" \
+  | jq -sc \
+      --arg fmt "$fmt" --arg after "$last_id" --arg cached "$user_lang" \
+      --arg mode "$judge_mode" --argjson min "$min_units" --argjson thr "$threshold" \
+      -f "$script_dir/extract.jq" 2>/dev/null | tr -d '\r' || true)"
+[[ -n "$verdict" ]] || pass
+
+read_verdict() { printf '%s' "$verdict" | jq -r "$1" | tr -d '\r'; }
+v_user="$(read_verdict 'if .user_lang == null then "-" else .user_lang end')"
+v_text="$(read_verdict '.text_lang // empty')"
+v_judged="$(read_verdict '.judged')"
+v_drift="$(read_verdict '.drift')"
+v_last="$(read_verdict '.last_id // empty')"
+
+# "-" means no typed message in the window: keep the cached language.
+[[ "$v_user" == "-" ]] || user_lang="$v_user"
+calls=$((calls + 1))
+remind=0
+if [[ "$v_judged" == true ]]; then
+  [[ -n "$v_last" ]] && last_id="$v_last"
+  if [[ "$v_drift" == true ]]; then
+    if [[ "$mode" == final || -z "$reminded_at" || $((calls - reminded_at)) -ge "$cooldown" ]]; then
+      remind=1
+      reminded_at="$calls"
+    fi
+  fi
+fi
+
+printf 'last_id=%s\ncalls=%s\nreminded_at=%s\nuser_lang=%s\n' \
+  "$last_id" "$calls" "$reminded_at" "$user_lang" > "$state_file" 2>/dev/null || true
+
+[[ "$remind" == 1 ]] || pass
+
+lang_name() {
+  case "$1" in
+    zh) printf 'Chinese' ;;
+    ja) printf 'Japanese' ;;
+    ko) printf 'Korean' ;;
+    *) printf 'English' ;;
+  esac
+}
+wrote="$(lang_name "$v_text")"
+writes="$(lang_name "$user_lang")"
+if [[ "$mode" == final ]]; then
+  message="reply-language-guard: your final reply is in ${wrote}, but the user writes in ${writes}. Rewrite that reply in the user's language as your instructions set it; code, identifiers, commands, and quoted output stay as they are. If the user explicitly asked for ${wrote}, keep it and end your turn without repeating the reply."
+else
+  message="reply-language-guard: your recent messages to the user are in ${wrote}, but the user writes in ${writes}. Write every user-facing message from here on, including notes between tool calls, in the user's language as your instructions set it; code, identifiers, commands, and quoted output stay as they are. Ignore this if the user explicitly asked for ${wrote}."
+fi
+
+if [[ "$is_antigravity" == 1 ]]; then
+  jq -n --arg msg "$message" '{injectSteps: [{ephemeralMessage: $msg}]}'
+  exit 0
+fi
+# Exit 2 hands stderr to the model in Claude Code, Codex, and Copilot.
+printf '%s\n' "$message" >&2
+exit 2

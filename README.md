@@ -205,6 +205,10 @@ cannot see your Windows `claude` / `codex`.
 - [`cheap-dev-workers`](plugins/cheap-dev-workers/README.md) — narrow cheap-model
   workers for repository evidence, running-app evidence capture, and safe-log
   summaries across every plugin runtime.
+- [`reply-language-guard`](plugins/reply-language-guard/README.md) — nudges
+  the agent back to your language when its replies drift into English or
+  another CJK language during long, tool-heavy turns, for users who write in
+  Chinese, Japanese, or Korean.
 - [`spoken-tts`](plugins/spoken-tts/README.md) — opt-in per-conversation spoken
   summaries (`<spoken>` tags) and a CLI to speak a named passage, using
   `edge-tts` (recommended) or macOS `say`.

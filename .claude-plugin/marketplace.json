@@ -15,6 +15,10 @@
     {
       "name": "spoken-tts",
       "source": "./plugins/spoken-tts"
+    },
+    {
+      "name": "reply-language-guard",
+      "source": "./plugins/reply-language-guard"
     }
   ]
 }
