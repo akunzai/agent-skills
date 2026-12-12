@@ -1,0 +1,13 @@
+{
+  "name": "reply-language-guard",
+  "description": "Nudges the agent back to the user's reply language - configured, or the Chinese, Japanese, or Korean they type - when its replies drift into another language during long, tool-heavy turns.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Charley Wu"
+  },
+  "keywords": [
+    "language",
+    "i18n",
+    "hooks"
+  ]
+}

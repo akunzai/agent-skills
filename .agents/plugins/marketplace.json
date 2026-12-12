@@ -12,6 +12,10 @@
     {
       "name": "spoken-tts",
       "source": { "source": "local", "path": "./plugins/spoken-tts" }
+    },
+    {
+      "name": "reply-language-guard",
+      "source": { "source": "local", "path": "./plugins/reply-language-guard" }
     }
   ]
 }

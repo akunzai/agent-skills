@@ -26,7 +26,7 @@ done
 # The repository-level lifecycle scripts are the only public entry points.
 # Plugin directories may contain internal helpers, but no compatibility
 # setup/upgrade/uninstall wrappers.
-for plugin in cheap-dev-workers codexbar-quota-handoff spoken-tts; do
+for plugin in cheap-dev-workers codexbar-quota-handoff reply-language-guard spoken-tts; do
   for script in setup.sh upgrade.sh uninstall.sh; do
     [ ! -e "$ROOT_DIR/plugins/$plugin/scripts/$script" ] \
       || fail "plugins/$plugin/scripts/$script must not be a public lifecycle entry point"

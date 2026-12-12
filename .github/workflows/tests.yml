@@ -310,6 +310,23 @@ jobs:
       - name: Run hidden-unicode checks under Bash 3.2
         run: ~/.local/bash32/bin/bash tests/hidden-unicode.sh
 
+      - name: Run reply-language-guard guard checks under Bash 3.2
+        run: ~/.local/bash32/bin/bash tests/reply-language-guard-guard.sh
+
+  reply-language-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run reply-language-guard manifest checks
+        run: bash tests/reply-language-guard-manifest.sh
+
+      - name: Run reply-language-guard guard checks
+        run: bash tests/reply-language-guard-guard.sh
+
   spoken:
     runs-on: ubuntu-latest
     steps:
