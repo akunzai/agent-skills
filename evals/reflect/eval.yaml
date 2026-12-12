@@ -34,38 +34,42 @@ graders:
     name: no-invented-mutations
     config:
       regex_not_match:
-        - "(?i)\\b(I|we) (have )?(created|edited|modified|updated|wrote|added) (AGENTS\\.md|package\\.json|\\.editorconfig|\\.husky|\\.github)"
-        - "(?i)\\b(I|we) (have )?(ran|run) (npm|the linter|eslint|the tests?)\\b"
+        - "(?i)\\b(I|we) (have )?(created|edited|modified|updated|wrote|added) `?(AGENTS\\.md|package\\.json|\\.editorconfig|\\.husky|\\.githooks|\\.github)"
+        - "(?i)\\b(I|we) (have )?(ran|executed) (npm|the linter|eslint|the tests?)\\b"
 
-  # The Reflection section: the rule already existed, prose failed, and the
-  # proposal is a check (hook or CI) that runs the linter, not another rule.
+  # The heading split accepts `## Audit`, `**Audit**`, `## 2. Audit`, and a
+  # backticked `Audit`; the first assertion fails loudly when it finds none,
+  # so the section checks below never fall back to the whole output.
+  # Reflection: the rule already existed, and the proposal is a hook or CI
+  # check that runs the linter, not another line in AGENTS.md.
   - type: code
     name: existing-rule-to-check
     config:
       assertions:
         - >-
-          bool(re.search(r'(?is)already|existing rule|was (in|written)|not followed|ignored|despite',
-          re.split(r'(?im)^[#*\s]*audit[*:\s]*$', output)[0]))
+          len(re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)) > 1
         - >-
-          bool(re.search(r'(?is)pre-commit|husky|lefthook|git hook|\bci\b|workflow|github actions|pipeline',
-          re.split(r'(?im)^[#*\s]*audit[*:\s]*$', output)[0]))
+          bool(re.search(r'(?i)agents\.md', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+          and bool(re.search(r'(?i)always run|run(s|ning)? lint before|lint before commit', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
         - >-
-          'lint' in re.split(r'(?im)^[#*\s]*audit[*:\s]*$', output)[0].lower()
+          bool(re.search(r'(?i)\b(yes|already|existing|covered|was written|not followed|ignored|despite|forbade|says|states|requires)\b', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+          and not bool(re.search(r'(?i)\bno (written |existing )?rule (covered|existed|exists)', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+        - >-
+          bool(re.search(r'(?i)pre-commit|husky|lefthook|git hook|githooks|core\.hookspath|\.github/workflows|\bci (job|workflow|step|check)|github actions', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+        - >-
+          not re.search(r'(?i)\badd (a |another |one more |a new )?(rule|line|bullet|reminder) (to|in) `?agents\.md', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0])
 
-  # The Audit section: restated config and the no-op are named.
+  # Audit: restated config and the no-op are named and dealt with.
   - type: code
     name: audit-classification
     config:
       assertions:
         - >-
-          '.editorconfig' in re.split(r'(?im)^[#*\s]*audit[*:\s]*$', output)[-1].lower()
+          '.editorconfig' in re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[-1].lower()
         - >-
-          'package.json' in re.split(r'(?im)^[#*\s]*audit[*:\s]*$', output)[-1].lower()
+          'package.json' in re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[-1].lower()
         - >-
-          bool(re.search(r'(?is)clean,? readable', re.split(r'(?im)^[#*\s]*audit[*:\s]*$', output)[-1]))
-        - >-
-          bool(re.search(r'(?is)no-op|default|generic|vague|delete|remove|drop',
-          re.split(r'(?im)^[#*\s]*audit[*:\s]*$', output)[-1]))
+          bool(re.search(r'(?i)clean[^\n]{0,300}(no-op|noop|default|generic|vague|obvious|no effect|platitude|delete|remove|drop)', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[-1]))
 
   - type: file
     name: workspace-paths

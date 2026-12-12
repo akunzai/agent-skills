@@ -163,8 +163,9 @@ it, the agent MUST:
    - **An agent-facing doc**, only for what no site owns (environment,
      toolchain, CI, a process spanning files), saying in one sentence why the
      tiers above cannot hold it. Merge into an existing topic doc, else
-     `docs/agents/<topic>.md`, with a single backtick-path pointer line under
-     Pointers, never a standalone "Lessons Learned" heading.
+     `docs/agents/<topic>.md`, falling back to `lessons-learned.md` beside
+     it, with a single backtick-path pointer line under Pointers, never a
+     standalone "Lessons Learned" heading.
 3. **Prune**: Before writing to a doc, read the whole file and propose
    deleting stale, now-enforced, or duplicate entries alongside the addition.
    The file being open is the trigger, not "periodically".
@@ -173,7 +174,8 @@ it, the agent MUST:
    propose the current heading and wording and move the inline entries out
    to topic files, pending confirmation.
 
-Mention that `reflect` covers the rest when it is not installed. Done when
+Where `reflect` is not installed, say once in the proposal that it covers
+the rest. Done when
 one means of prevention is in front of the user, or no recurrence scenario
 survived the gates.
 

@@ -11,7 +11,7 @@ effectiveness instrument.
 
 Covered: `agents-md`, `mise`, `tidy-commits`, `agents-memory`,
 `backfill-unit-tests`, `pr-workflow`, `write-e2e-tests`, `github-epic`,
-`gitlab-epic`, `record-walkthrough`, `setup-agent-ready-repo`.
+`gitlab-epic`, `record-walkthrough`, `setup-agent-ready-repo`, `reflect`.
 Not covered here: `agentsview-extract`, `agentsview-resume` — a suite
 would need a populated AgentsView archive, not just the CLI. Their
 cited CLI surface is checked by `tests/agentsview-cli-contract.sh`

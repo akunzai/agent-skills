@@ -4,10 +4,11 @@ description: >-
   Reflect on a mistake and turn its lesson into a check, a comment at the
   site, or a doc line, so the next agent cannot repeat it. Use when the user
   corrects you or rejects your approach, when a mistake repeats, when solving
-  a problem turns up a gotcha, or to audit a repo's agent-facing text.
+  a problem turns up a gotcha, or to convert a repo's agent-facing prose
+  into checks.
 license: MIT
 metadata:
-  capabilities: shell, edits-agent-instructions, reads-transcripts
+  capabilities: shell, edits-agent-instructions, reads-transcripts, runs-repo-commands
 ---
 
 # Reflect
@@ -19,7 +20,7 @@ reaches the next victim, and delete the prose it replaces.
 
 Two modes: **incident** (a correction or a gotcha, in the middle of work) and
 **audit** (the whole repo, only when the user asks). For a retrospective of a
-whole session, the `retro` skill covers that, where installed.
+whole session, Matt Pocock's `retro` skill covers that, where installed.
 
 ## Incident
 
@@ -100,10 +101,5 @@ Run only when the user asks for it.
 
 Done when every inventoried file is accounted for in the report.
 
-## Companions
-
-Each is optional; skip its step where it is not installed.
-
-- `writing-for-agents`: style for any doc line you write.
-- AgentsView (`agentsview-finding-history`): evidence from past sessions.
-- `retro`: a retrospective of a whole session.
+When `writing-for-agents` is installed, follow it for any doc line you
+write.
