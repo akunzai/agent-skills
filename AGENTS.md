@@ -17,8 +17,3 @@ This project uses mise for the toolchain and task runner.
 - When changing how a plugin loads or behaves under a specific runtime, read `docs/agents/harnesses.md`
 - When changing a covered skill, read `docs/evals/waza.md`
 
-## Prevent Recurrence
-
-- **Candidate**: Name who hits this again, in which file, on what change. No such scenario, nothing to propose.
-- **Promote**: Offer the first tier that reaches them and only that one, pending confirmation — enforce it (assert/type/test) with its size quoted, else a comment at that site, else an agent-facing doc (merge an existing topic doc, else `docs/agents/<topic>.md`, else `docs/agents/lessons-learned.md`) with one backtick-path line under Pointers and one sentence on why the tiers above cannot hold it.
-- **Prune**: When adding to a file, audit the rest of it in the same pass. Drop entries once stale (obsolete version, now enforced, duplicated, or a transcript) — not by a fixed count.
