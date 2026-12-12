@@ -68,13 +68,35 @@ session="$(field '.session_id // .conversationId // .sessionId')"
 state_dir="${REPLY_LANGUAGE_GUARD_STATE_DIR:-/tmp/reply-language-guard-${UID:-$(id -u)}}"
 # /tmp is shared and the name is predictable: use the directory only if it is
 # ours, private, and not a symlink someone planted. (Codex's workspace-write
-# sandbox allows /tmp but not the usual per-user state paths.)
+# sandbox allows /tmp but not the usual per-user state paths.) A directory the
+# user named keeps its own permissions.
 mkdir -m 700 "$state_dir" 2>/dev/null || true
 [[ -d "$state_dir" && ! -L "$state_dir" && -O "$state_dir" ]] || pass
-chmod 700 "$state_dir" 2>/dev/null || pass
+if [[ -z "${REPLY_LANGUAGE_GUARD_STATE_DIR:-}" ]]; then
+  chmod 700 "$state_dir" 2>/dev/null || pass
+fi
 state_file="$state_dir/$(printf '%s' "$session" | tr -cd 'A-Za-z0-9._-').state"
 
-last_id="" calls=0 reminded_at="" user_lang=""
+# Parallel tool calls fire this hook at once: serialise them per session, or
+# each reads the same state and every one of them reminds. mkdir is atomic on
+# every platform this runs on; a lock left by a killed run expires.
+lock="$state_file.lock"
+locked=0
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  if mkdir "$lock" 2>/dev/null; then
+    locked=1
+    break
+  fi
+  if [[ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]]; then
+    rmdir "$lock" 2>/dev/null || true
+    continue
+  fi
+  sleep 0.2
+done
+[[ "$locked" == 1 ]] || pass
+trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+
+last_id="" calls=0 reminded_at="" user_lang="" final_id=""
 if [[ -f "$state_file" ]]; then
   while IFS='=' read -r key value; do
     case "$key" in
@@ -82,6 +104,7 @@ if [[ -f "$state_file" ]]; then
       calls) [[ "$value" =~ ^[0-9]+$ ]] && calls="$value" ;;
       reminded_at) [[ "$value" =~ ^[0-9]+$ ]] && reminded_at="$value" ;;
       user_lang) [[ "$value" =~ ^(zh|ja|ko)?$ ]] && user_lang="$value" ;;
+      final_id) final_id="$value" ;;
     esac
   done < <(tr -d '\r' < "$state_file")
 fi
@@ -123,7 +146,9 @@ target="$(map_lang "$configured")"
 
 # Only the transcript's tail is read: a long session's file runs to tens of
 # megabytes and this runs after every tool call.
-verdict="$(tail -n "${REPLY_LANGUAGE_GUARD_WINDOW:-3000}" "$transcript" \
+# Lines are parsed one by one, so a half-written last line costs only itself.
+verdict="$(tail -n "${REPLY_LANGUAGE_GUARD_WINDOW:-3000}" "$transcript" 2>/dev/null \
+  | jq -cR 'fromjson? // empty' 2>/dev/null \
   | jq -sc \
       --arg fmt "$fmt" --arg after "$last_id" --arg target "$target" --arg cached "$user_lang" \
       --arg mode "$judge_mode" --argjson min "$min_units" --argjson thr "$threshold" \
@@ -144,7 +169,13 @@ remind=0
 if [[ "$v_judged" == true ]]; then
   [[ -n "$v_last" ]] && last_id="$v_last"
   if [[ "$v_drift" == true ]]; then
-    if [[ "$mode" == final || -z "$reminded_at" || $((calls - reminded_at)) -ge "$cooldown" ]]; then
+    if [[ "$mode" == final ]]; then
+      # Ask once per reply even if a host omits stop_hook_active.
+      if [[ -z "$v_last" || "$v_last" != "$final_id" ]]; then
+        remind=1
+        final_id="$v_last"
+      fi
+    elif [[ -z "$reminded_at" || $((calls - reminded_at)) -ge "$cooldown" ]]; then
       remind=1
       reminded_at="$calls"
     fi
@@ -154,8 +185,8 @@ fi
 # Write a fresh file and rename it over the old one, so a symlink at the
 # state path is replaced rather than followed.
 tmp_state="$state_file.$$"
-if printf 'last_id=%s\ncalls=%s\nreminded_at=%s\nuser_lang=%s\n' \
-  "$last_id" "$calls" "$reminded_at" "$user_lang" > "$tmp_state" 2>/dev/null; then
+if printf 'last_id=%s\ncalls=%s\nreminded_at=%s\nuser_lang=%s\nfinal_id=%s\n' \
+  "$last_id" "$calls" "$reminded_at" "$user_lang" "$final_id" > "$tmp_state" 2>/dev/null; then
   mv -f "$tmp_state" "$state_file" 2>/dev/null || rm -f "$tmp_state"
 fi
 

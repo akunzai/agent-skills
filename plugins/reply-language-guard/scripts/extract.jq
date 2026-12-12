@@ -39,7 +39,13 @@ def scripts: {
 def cjk_lang: if .hangul * 2 >= (.han + .kana + .hangul) then "ko"
   elif .kana >= 0.15 * (.han + .kana) then "ja"
   else "zh" end;
-def user_lang: scripts | if (.han + .kana + .hangul) < 2 then "" else cjk_lang end;
+# A typed message: "" when it is not mostly CJK (an English message quoting a
+# Chinese error), null when it is too short to tell Japanese written in kanji
+# from Chinese (the caller then keeps the cached language), else zh/ja/ko.
+def user_lang: (.han + .kana + .hangul) as $c
+  | if $c == 0 or ($c / ($c + .words)) < $thr then ""
+    elif $c < 4 and .kana == 0 and .hangul == 0 then null
+    else cjk_lang end;
 def text_lang: (.han + .kana + .hangul) as $c
   | if ($c / ($c + .words)) < $thr then "latin" else cjk_lang end;
 def strip_injected:
@@ -96,7 +102,9 @@ def events:
     | (.content // "") as $t
     | select($t | type == "string")
     | if .type == "USER_INPUT" then
-        ($t | strip_injected | typed) as $u | {k: "u", id: (.step_index | tostring), t: $u}
+        # Antigravity wraps the typed text in <USER_REQUEST> before metadata.
+        ($t | (capture("<USER_REQUEST>(?<r>[\\s\\S]*?)</USER_REQUEST>").r // .)
+          | strip_injected | typed) as $u | {k: "u", id: (.step_index | tostring), t: $u}
       else
         select($t | length > 0) | {k: "a", id: (.step_index | tostring), t: $t}
       end
@@ -104,7 +112,7 @@ def events:
 
 [ .[] | select(type == "object") ] | [events] as $ev
 | ([$ev | to_entries[] | select(.value.k == "u") | .key] | last) as $ui
-| (if $ui == null then null else ($ev[$ui].t | strip_code | user_lang) end) as $user_lang
+| (if $ui == null then null else ($ev[$ui].t | strip_code | scripts | user_lang) end) as $user_lang
 # The typed message can fall outside a long turn's window; the caller then
 # supplies the language it cached for this session.
 | (if $target != "" then $target else ($user_lang // $cached) end) as $lang

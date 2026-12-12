@@ -36,7 +36,9 @@ claude_result() { jq -nc '{type:"user",uuid:"r",message:{role:"user",content:[{t
 # run_guard <mode> <transcript> [extra jq payload fields as JSON object]
 # Sets STATUS, OUT, ERR.
 run_guard() {
-  local mode="$1" transcript="$2" extra="${3:-{\}}"
+  local mode="$1" transcript="$2" extra="${3:-}"
+  # Not "${3:-{\}}": Bash 3.2 keeps the backslash and jq rejects the JSON.
+  [ -n "$extra" ] || extra='{}'
   local payload
   payload="$(jq -nc --arg t "$transcript" --argjson e "$extra" \
     '{session_id:"s",transcript_path:$t} + $e')"
@@ -131,6 +133,34 @@ REPLY_LANGUAGE_GUARD_LANGUAGE=English expect_lang "$ZH_USER" "$EN" 0 "env Englis
 REPLY_LANGUAGE_GUARD_LANGUAGE=Deutsch expect_lang "$ZH_USER" "$EN" 2 "unmapped language did not fall back to the user's typing"
 rm -f "$CLAUDE_CONFIG_DIR/settings.json"
 
+# An English message quoting Chinese is an English message.
+expect_lang "Why does the build log say 找不到檔案 when the file is right there?" "$EN" 0 "English user quoting Chinese was taken for Chinese"
+# Two kanji are too few to tell Japanese from Chinese: the cached language holds.
+reset_state
+{ claude_user "$JA_USER" u1; claude_text "$JA" a1; } > "$T"
+run_guard turn "$T"
+{ claude_user "続行" u2; claude_text "$JA" a2; } >> "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "a two-kanji reply turned a Japanese user Chinese (got $STATUS)"
+
+# A half-written last line costs only itself.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; printf '{"type":"assistant","uuid":'; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "a truncated last line hid the drift (got $STATUS)"
+
+# Parallel tool calls remind once, not once each.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; } > "$T"
+PAYLOAD="$(jq -nc --arg t "$T" '{session_id:"s",transcript_path:$t}')"
+for i in 1 2 3 4; do
+  (rc=0; printf '%s' "$PAYLOAD" | "$SCRIPT" turn 2>/dev/null || rc=$?; echo "$rc" > "$TMP_DIR/par$i") &
+done
+wait
+REMINDED=0
+for i in 1 2 3 4; do [ "$(cat "$TMP_DIR/par$i")" = 2 ] && REMINDED=$((REMINDED + 1)); done
+[ "$REMINDED" -eq 1 ] || fail "parallel checks reminded $REMINDED times, not once"
+
 # English user: English replies are correct.
 reset_state
 { claude_user "Please fix the build" u1; claude_text "$EN" a1; } > "$T"
@@ -163,6 +193,9 @@ run_guard final "$T"
 case "$ERR" in *"Rewrite"*) ;; *) fail "final reminder does not ask for a rewrite: $ERR" ;; esac
 run_guard final "$T" '{"stop_hook_active":true}'
 [ "$STATUS" -eq 0 ] || fail "Stop blocked again while stop_hook_active"
+# A host that omits stop_hook_active still gets one request per reply.
+run_guard final "$T"
+[ "$STATUS" -eq 0 ] || fail "Stop asked twice for the same reply (got $STATUS)"
 
 # Final reply in Chinese after English narration: only the final reply counts.
 reset_state
@@ -242,7 +275,13 @@ set -e
 
 # Antigravity: inject an ephemeral message on stdout, exit 0.
 reset_state
-{ jq -nc --arg t "$ZH_USER" '{type:"USER_INPUT",source:"USER_EXPLICIT",step_index:0,content:$t}'
+# Antigravity wraps typed text as <USER_REQUEST>...</USER_REQUEST> plus metadata.
+{ jq -nc --arg t "<USER_REQUEST>
+$ZH_USER
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is 2026-01-01T00:00:00Z.
+</ADDITIONAL_METADATA>" '{type:"USER_INPUT",source:"USER_EXPLICIT",step_index:0,content:$t}'
   jq -nc --arg t "$EN" '{type:"PLANNER_RESPONSE",source:"MODEL",step_index:1,content:$t}'; } > "$T"
 set +e
 OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t,invocationNum:1}' \
