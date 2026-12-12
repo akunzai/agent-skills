@@ -9,6 +9,9 @@
 | **Durable** | It constrains a decision across sessions, not one bug |
 | **Concise** | As prose, it fits in two bullet points |
 
+Tag a doc entry with the version, OS, or env flag it depends on (e.g.
+`[Vite 5.x]`), so **Obsolete** below can prune it.
+
 ## Reject outright
 
 - A debugging transcript ("first I tried X…")
