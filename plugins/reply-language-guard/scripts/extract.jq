@@ -74,7 +74,14 @@ def events:
           | strip_injected | typed) as $t
         | {k: "u", id: .uuid, t: $t}
       else
-        ([.message.content[]? | select(.type == "text") | .text] | join("\n")) as $t
+        # Claude Opus 5.5 and Sonnet 5.5 return the notes between tool calls
+        # as progress-update thinking blocks; with the reasoning hidden, a
+        # thinking block carries text only when it is such a note.
+        ([.message.content[]?
+          | if .type == "text" then .text
+            elif .type == "thinking" then (.thinking // "")
+            else empty end
+          | select(type == "string" and length > 0)] | join("\n")) as $t
         | select($t | length > 0)
         | {k: "a", id: .uuid, t: $t}
       end

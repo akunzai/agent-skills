@@ -18,7 +18,9 @@ mise run lint
   Copilot.
 - `scripts/extract.jq` normalises each runtime's transcript format to typed
   user messages and agent text, and makes the decision. Add a runtime by
-  adding a branch to `events`.
+  adding a branch to `events`. In Claude Code transcripts, agent text includes
+  non-empty `thinking` blocks: newer models return the notes between tool
+  calls there, and hidden reasoning leaves those blocks empty.
 - `hooks/hooks.json` uses the Claude Code, Codex, and Copilot format
   (`PostToolUse`, `Stop`; exit 2 hands stderr to the model). The root
   `hooks.json` is Antigravity's (`PreInvocation`; JSON with `injectSteps` on
