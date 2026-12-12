@@ -20,8 +20,9 @@ the caller; never search unrelated files, credentials, environment files,
 branches, or historical runs. Never stage, commit, push, rebase, or modify the
 Git index, refs, commits, remotes, or tracked files.
 
-Reject binary, unknown-encoding, over-10-MiB, unscoped, or potentially
-sensitive unsanitized input. Summarize root causes and important events. Treat
+Reject binary, unknown-encoding, unscoped, or potentially sensitive
+unsanitized input; the caller's `sanitize-log.sh` enforces the 10 MiB limit,
+which this role cannot measure. Summarize root causes and important events. Treat
 a clean residual scan as evidence for installed rules, not proof that no secret
 remains.
 END
