@@ -171,6 +171,21 @@ printf '%s' "$stop_json" | run hook-stop
 [ -f "$SAY_LOG" ] || fail "hook-stop did not invoke say"
 grep -q 'done now' "$SAY_LOG" || fail "hook-stop did not speak the tag text: $(cat "$SAY_LOG")"
 
+# --- hook-stop keeps a credential-shaped tag off the TTS provider ---
+# Built at run time so the test file holds no token-shaped literal.
+fake_token="gh""p_$(printf 'a%.0s' $(seq 1 36))"
+rm -f "$SAY_LOG"
+stop_json="$(jq -n --arg msg "done"$'\n'"<spoken>the token is $fake_token</spoken>" \
+  '{session_id:"sess-1",hook_event_name:"Stop",last_assistant_message:$msg}')"
+printf '%s' "$stop_json" | run hook-stop 2>/dev/null
+[ ! -s "$SAY_LOG" ] || fail "hook-stop spoke a credential-shaped tag: $(cat "$SAY_LOG")"
+# A hyphenated word that contains "sk-" is not a key.
+rm -f "$SAY_LOG"
+stop_json="$(jq -n --arg msg $'done\n<spoken>the task-management-dashboard-service is ready</spoken>' \
+  '{session_id:"sess-1",hook_event_name:"Stop",last_assistant_message:$msg}')"
+printf '%s' "$stop_json" | run hook-stop
+grep -q 'task-management' "$SAY_LOG" 2>/dev/null || fail "hook-stop refused ordinary hyphenated prose"
+
 # --- Antigravity hook-stop parses transcriptPath ---
 rm -f "$SAY_LOG"
 agy_transcript="$TMP_DIR/transcript.jsonl"

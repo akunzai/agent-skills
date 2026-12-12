@@ -742,6 +742,15 @@ claim_pending() {
   enable_session "$id"
 }
 
+# The spoken tag goes to the TTS provider, and edge-tts is an online service.
+# The injected rule asks the model to keep credentials out of the tag; this
+# check does not depend on the model following it. Personal fields stay with
+# the rule, since a user may ask to hear one.
+looks_like_credential() {
+  grep -Eq -e '(^|[^A-Za-z0-9_-])(sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,})' \
+    -e '-----BEGIN [A-Z ]*PRIVATE KEY' <<<"$1"
+}
+
 inject_rules() {
   local locale="${1:-en-US}"
   local is_antigravity="${2:-0}"
@@ -840,6 +849,11 @@ cmd_hook_stop() {
     [[ "$is_antigravity" == 1 ]] && echo "{}"
     exit 0
   }
+  if looks_like_credential "$tag"; then
+    printf 'spoken: the spoken tag looks like it holds a credential; not spoken\n' >&2
+    [[ "$is_antigravity" == 1 ]] && echo "{}"
+    exit 0
+  fi
   load_config
   limit="$(summary_limit "${LOCALE:-}")"
   tag="$(truncate_chars "$tag" "$limit")"
