@@ -1,8 +1,8 @@
 ---
 name: agentsview-extract
 description: >-
-  Persist gotchas, preferences, or a repeated workflow from recorded
-  agent history into AGENTS.md or a new skill.
+  Mine recorded agent history for gotchas and preferences to hand to the
+  reflect skill, or for a repeated workflow to draft as a new skill.
 disable-model-invocation: true
 license: MIT
 metadata:
@@ -11,8 +11,8 @@ metadata:
 
 # agentsview-extract
 
-Turn recorded agent history into a durable asset: a short `AGENTS.md`
-gotcha, or a new skill for a repeated workflow. How to search the
+Turn recorded agent history into a durable asset: a lesson for the
+`reflect` skill, or a new skill for a repeated workflow. How to search the
 archive lives in the official `agentsview-finding-history` skill; this
 file only ensures that skill is present, then reads it.
 
@@ -24,8 +24,8 @@ extracted asset without explicit user review.
 
 Leave this step when `command -v agentsview` succeeds.
 
-If it fails, one confirmation lists every write this run needs (CLI
-install, official skill install, or both). After consent:
+If it fails, one confirmation lists every write this run needs: the CLI,
+plus whatever steps 2 and 3 find missing. After consent:
 
 1. If `command -v uv` succeeds: `uv tool install agentsview==0.50.0`,
    then `export PATH="$(uv tool dir --bin):$PATH"`.
@@ -53,7 +53,14 @@ Leave this step when every user-level harness is `current`, you have a
 usable `path` (`stale` after decline, `modified`, `foreign`), or you
 are on the `--help` fallback.
 
-## 3. Retrieve
+## 3. Ensure reflect
+
+If the `reflect` skill is not available, add to step 1's confirmation
+`skills add akunzai/agent-skills --skill reflect --yes` (Skills Manager),
+else the same via `npx skills`. Declined: continue; step 6's gotcha route
+then stops.
+
+## 4. Retrieve
 
 If a finding-history `path` exists, read that `SKILL.md` and follow it
 (prefer the `agents` harness path).
@@ -67,23 +74,20 @@ synthesis, durability, scrub, and reviewed persistence.
 Then keep sessions that hold problem-solving, failures, or specialized
 workflows.
 
-## 4. Synthesize
+## 5. Synthesize
 
 Distill non-obvious configuration, environment quirks, or multi-step
 workflows. Scrub secrets per
 [references/security.md](references/security.md).
 
-## 5. Route
+## 6. Route
 
-### Gotcha or preference → `AGENTS.md`
+### Gotcha or preference → `reflect`
 
-A concise, project-specific, non-derivable note (1–3 bullets).
-
-1. Show the scrubbed candidate and why it is worth remembering.
-2. After confirmation, append to `AGENTS.md` (or `~/.agents/AGENTS.md`
-   if global) under `## Lessons Learned` or the relevant section.
-3. Keep that file lean (aim under 100 lines; prune if more than 5
-   entries).
+1. Show the scrubbed candidate, its cited sessions, and why it matters.
+2. After confirmation, run `reflect`'s Incident flow with the cited
+   sessions as evidence; it picks where the lesson lands.
+3. No `reflect`: stop and say so, never write `AGENTS.md` instead.
 
 ### Repeated workflow → new `SKILL.md`
 

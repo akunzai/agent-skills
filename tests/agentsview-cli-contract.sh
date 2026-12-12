@@ -33,6 +33,8 @@ FOREIGN_FLAGS=(
   "--bin"     # uv tool dir --bin
   "--repo"    # gh pr view --repo
   "--resume"  # claude --resume
+  "--skill"   # skills add --skill
+  "--yes"     # skills add --yes
 )
 
 fail() {
