@@ -177,6 +177,21 @@ REMINDED=0
 for i in 1 2 3 4; do [ "$(cat "$TMP_DIR/par$i")" = 2 ] && REMINDED=$((REMINDED + 1)); done
 [ "$REMINDED" -eq 1 ] || fail "parallel checks reminded $REMINDED times, not once"
 
+# A held lock is honoured even where `mkdir` reports success for a directory
+# that already exists: uutils coreutils 0.10.0, Ubuntu 26.04's default, does
+# so without -p (fixed upstream in https://github.com/uutils/coreutils/pull/13986).
+# The shim emulates it; the lock is the one a concurrent check would hold.
+SHIM="$TMP_DIR/shim"
+mkdir -p "$SHIM"
+printf '#!/usr/bin/env bash\n"%s" "$@" 2>/dev/null\nexit 0\n' "$(command -v mkdir)" > "$SHIM/mkdir"
+chmod +x "$SHIM/mkdir"
+reset_state
+mkdir -m 700 "$REPLY_LANGUAGE_GUARD_STATE_DIR"
+: > "$REPLY_LANGUAGE_GUARD_STATE_DIR/s.state.lock"
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; } > "$T"
+PATH="$SHIM:$PATH" run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "a check ran while another held the lock (got $STATUS)"
+
 # English user: English replies are correct.
 reset_state
 { claude_user "Please fix the build" u1; claude_text "$EN" a1; } > "$T"

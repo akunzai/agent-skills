@@ -78,23 +78,27 @@ fi
 state_file="$state_dir/$(printf '%s' "$session" | tr -cd 'A-Za-z0-9._-').state"
 
 # Parallel tool calls fire this hook at once: serialise them per session, or
-# each reads the same state and every one of them reminds. mkdir is atomic on
-# every platform this runs on; a lock left by a killed run expires.
+# each reads the same state and every one of them reminds. The lock is a file
+# bash creates under noclobber, which opens it with O_EXCL, so the kernel
+# decides the race. Not `mkdir`: uutils coreutils 0.10.0, Ubuntu 26.04's
+# default, reports success when the directory already exists
+# (https://github.com/uutils/coreutils/pull/13986). A lock left by a killed
+# run expires; a directory lock from an older version is cleared the same way.
 lock="$state_file.lock"
 locked=0
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-  if mkdir "$lock" 2>/dev/null; then
+  if (set -o noclobber; : > "$lock") 2>/dev/null; then
     locked=1
     break
   fi
   if [[ -n "$(find "$lock" -maxdepth 0 -mmin +1 2>/dev/null)" ]]; then
-    rmdir "$lock" 2>/dev/null || true
+    rm -f "$lock" 2>/dev/null || rmdir "$lock" 2>/dev/null || true
     continue
   fi
   sleep 0.2
 done
 [[ "$locked" == 1 ]] || pass
-trap 'rmdir "$lock" 2>/dev/null || true' EXIT
+trap 'rm -f "$lock" 2>/dev/null || true' EXIT
 
 last_id="" calls=0 reminded_at="" user_lang="" final_id=""
 if [[ -f "$state_file" ]]; then
