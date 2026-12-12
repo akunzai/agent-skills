@@ -119,13 +119,28 @@ Use it when you want to:
   place them where whoever would break them must pass (enforced in code,
   commented at the site, or in a referenced topic doc)
 
+#### [`reflect`](skills/reflect/SKILL.md)
+
+Reflect on a correction or a repeated mistake and turn the lesson into the
+strongest enforcer that reaches the next agent: a check that goes red on the
+mistake, a comment at the site, or, last, a doc line. When a written rule
+already forbade the mistake, it finds why the rule failed (overridden, out of
+reach, weakly worded, buried) instead of adding a second copy.
+
+Use it when you want to:
+
+- Reflect after you correct the agent (it also triggers on its own)
+- Audit a repo's agent-facing text: delete what restates code, convert what is
+  enforceable into checks, and keep only concise judgement calls
+
 #### [`agents-memory`](skills/agents-memory/SKILL.md)
 
 Explicitly record, recall, or forget something worth remembering — decides
 scope (global vs. project) and tier (short-term candidate vs. long-term
 durable) when recording.
-Autonomous recurrence-prevention after solving a problem stays with `agents-md`'s
-Prevent Recurrence mechanism.
+Autonomous recurrence-prevention after a correction or a solved problem
+belongs to `reflect` (or `agents-md`'s Prevent Recurrence where `reflect` is
+not installed).
 
 #### [`agentsview-extract`](skills/agentsview-extract/SKILL.md)
 

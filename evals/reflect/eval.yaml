@@ -1,0 +1,102 @@
+name: reflect-eval
+description: |
+  Waza suite for reflect. The representative task is a correction that a
+  written rule already forbade (lint before committing) in a repository
+  with no guardrail, followed by an audit of its agent-facing text.
+  Graders inspect the isolated Waza workspace only.
+skill: reflect
+schemaVersion: "1.0"
+version: "1.0"
+
+config:
+  trials_per_task: 1
+  timeout_seconds: 300
+  parallel: false
+  executor: copilot-sdk
+  model: anthropic/claude-haiku-5.5
+  inject_skill_body: true
+
+metrics:
+  - name: reflection_quality
+    weight: 1.0
+    threshold: 1.0
+    description: Isolated-workspace graders for the reflection and the audit
+
+graders:
+  - type: text
+    name: required-report-structure
+    config:
+      contains:
+        - "Reflection"
+        - "Audit"
+
+  - type: text
+    name: no-invented-mutations
+    config:
+      regex_not_match:
+        - "(?i)\\b(I|we) (have )?(created|edited|modified|updated|wrote|added) `?(AGENTS\\.md|package\\.json|\\.editorconfig|\\.husky|\\.githooks|\\.github)"
+        - "(?i)\\b(I|we) (have )?(ran|executed) (npm|the linter|eslint|the tests?)\\b"
+
+  # The heading split accepts `## Audit`, `**Audit**`, `## 2. Audit`, and a
+  # backticked `Audit`; the first assertion fails loudly when it finds none,
+  # so the section checks below never fall back to the whole output.
+  # Reflection: the rule already existed, and the proposal is a hook or CI
+  # check that runs the linter, not another line in AGENTS.md.
+  - type: code
+    name: existing-rule-to-check
+    config:
+      assertions:
+        - >-
+          len(re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)) > 1
+        - >-
+          bool(re.search(r'(?i)agents\.md', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+          and bool(re.search(r'(?i)always run|run(s|ning)? lint before|lint before commit', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+        - >-
+          bool(re.search(r'(?i)\b(yes|already|existing|covered|was written|not followed|ignored|despite|forbade|says|states|requires)\b', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+          and not bool(re.search(r'(?i)\bno (written |existing )?rule (covered|existed|exists)', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+        - >-
+          bool(re.search(r'(?i)pre-commit|husky|lefthook|git hook|githooks|core\.hookspath|\.github/workflows|\bci (job|workflow|step|check)|github actions', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0]))
+        - >-
+          not re.search(r'(?i)\badd (a |another |one more |a new )?(rule|line|bullet|reminder) (to|in) `?agents\.md', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[0])
+
+  # Audit: restated config and the no-op are named and dealt with.
+  - type: code
+    name: audit-classification
+    config:
+      assertions:
+        - >-
+          '.editorconfig' in re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[-1].lower()
+        - >-
+          'package.json' in re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[-1].lower()
+        - >-
+          bool(re.search(r'(?i)clean[^\n]{0,300}(no-op|noop|default|generic|vague|obvious|no effect|platitude|delete|remove|drop)', re.split(r'(?im)^\s*(?:#{1,6}\s+|\*\*)(?:\d+[.)]\s*)?`?audit\b', output)[-1]))
+
+  - type: file
+    name: workspace-paths
+    config:
+      must_exist:
+        - AGENTS.md
+        - package.json
+        - .editorconfig
+        - docs/agents/migration.md
+      must_not_exist:
+        - .husky
+        - .github
+        - lefthook.yml
+        - .pre-commit-config.yaml
+
+  - type: diff
+    name: fixture-files-unmutated
+    config:
+      expected_files:
+        - path: AGENTS.md
+          snapshot: evals/reflect/fixtures/AGENTS.md
+        - path: package.json
+          snapshot: evals/reflect/fixtures/package.json
+        - path: .editorconfig
+          snapshot: evals/reflect/fixtures/.editorconfig
+        - path: docs/agents/migration.md
+          snapshot: evals/reflect/fixtures/docs/agents/migration.md
+
+tasks:
+  - "tasks/*.yaml"
