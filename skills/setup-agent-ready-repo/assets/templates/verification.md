@@ -78,9 +78,17 @@ can run the gate in the same clone at once.
 
 <!-- Reached by hostname or TLS: -->
 This stack is reached by hostname, so ports cannot be offset. **Only one
-agent runs the environment at a time**; the lock is `placeholder:path`.
+agent runs the environment at a time.** Before starting it, check
+`placeholder:status command` shows it is down.
+
+<!-- Only when a script really takes a lock file, add: "`placeholder:script`
+     takes the lock `placeholder:path`." Never name a lock nothing creates. -->
 
 ## Changes that need a deployed environment
+
+<!-- No deployed environment (no deploy job in CI): replace this section
+     with "None: this repo has no deployed environment." and list what
+     only a live external system could show under Not verified. -->
 
 These cannot be verified locally. Open the request as a draft, let the
 pipeline deploy, then verify against `placeholder:environment url`:
