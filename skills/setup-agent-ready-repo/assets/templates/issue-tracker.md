@@ -147,8 +147,7 @@ either: the count a CLI prints is the page it fetched, a total copied out
 of it reads as authoritative so nobody re-derives it, and it is wrong from
 the next label onward. Nothing here invents a vocabulary; when a
 label really is missing, that is a conversation with the maintainer, not
-a label to create. The exception is a namespace a skill creates on first
-use, such as `/wayfinder`'s `wayfinder:*`: let that skill create it.
+a label to create.
 
 Check the other documents under `docs/agents/` before listing. Where one
 already owns part of this vocabulary — `triage-labels.md` owns the triage
