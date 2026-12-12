@@ -6,8 +6,7 @@ description: >-
   long-term durable) when recording. Use on `/agents-memory`,
   `$agents-memory`, "remember this", "what did I note about X", "recall",
   or "forget X". Autonomous knowledge capture after a correction or a solved
-  problem is the reflect skill (or agents-md's Prevent Recurrence), not this
-  skill.
+  problem is the reflect skill, not this skill.
 license: MIT
 metadata:
   capabilities: shell, writes-outside-repo, edits-agent-instructions

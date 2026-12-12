@@ -139,8 +139,7 @@ Explicitly record, recall, or forget something worth remembering — decides
 scope (global vs. project) and tier (short-term candidate vs. long-term
 durable) when recording.
 Autonomous recurrence-prevention after a correction or a solved problem
-belongs to `reflect` (or `agents-md`'s Prevent Recurrence where `reflect` is
-not installed).
+belongs to `reflect`.
 
 #### [`agentsview-extract`](skills/agentsview-extract/SKILL.md)
 
