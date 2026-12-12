@@ -127,7 +127,7 @@ return plain-text prose instead.
 
 ## Antigravity CLI (`agy`)
 
-Verified against Antigravity CLI 1.2.7 on macOS.
+Verified on macOS, first against Antigravity CLI 1.2.7; entries checked on a later release name that version.
 
 ### Manifests & Installation
 

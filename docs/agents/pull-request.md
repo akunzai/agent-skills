@@ -6,13 +6,15 @@ history and get searched by tooling. This file itself stays English throughout,
 sample blocks included.
 
 This repo's `.github/pull_request_template.md` is authoritative on structure.
-What follows only adds what it does not say. Its checklist line "Tests pass
-(`npm test` or equivalent)" resolves here to `mise run test` and `mise run lint`
-— see `docs/agents/verification.md`.
+What follows only adds what it does not say; the checks behind its checklist
+are in `docs/agents/verification.md`.
 
 ## Preparing
 
 - Work on a feature branch. Never prepare a request from the default branch.
+  Name it with a prefix (`feat/`, `fix/`, `docs/`, `ci/`, `refactor/`,
+  `test/`, `chore/`): `pr-labeler.yml` turns it into the label that files the
+  change under a heading in the release notes.
 - Write a concise, plain-language title; a Conventional Commit prefix is not
   required. Set `breaking` or `plugin-breaking` explicitly when applicable;
   title edits without a prefix preserve these release labels.
@@ -128,8 +130,9 @@ actually exercised.
 
 A shipped file that changes without a `version` bump never reaches an
 installed user (`docs/agents/harnesses.md` has each runtime's update key). Any
-change under `plugins/<name>/` bumps that plugin's `.claude-plugin/plugin.json`
-and `.codex-plugin/plugin.json`, kept equal. `tests/plugin-version-bump.sh`
+change under `plugins/<name>/` bumps that plugin's `.claude-plugin/plugin.json`,
+`.codex-plugin/plugin.json`, and root `plugin.json` (Antigravity) where it
+exists, all kept equal. `tests/plugin-version-bump.sh`
 enforces the bump. Semver rules are in `CONTRIBUTING.md`. Catalog skills under
 `skills/` are not marketplace plugins and do not bump a version.
 
