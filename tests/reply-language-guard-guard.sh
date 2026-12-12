@@ -30,6 +30,7 @@ CODE_BLOCK=$'```\nThe quick brown fox jumps over the lazy dog again and again wh
 claude_user() { jq -nc --arg t "$1" --arg id "$2" '{type:"user",uuid:$id,message:{role:"user",content:$t}}'; }
 claude_meta() { jq -nc --arg t "$1" '{type:"user",isMeta:true,uuid:"meta",message:{role:"user",content:$t}}'; }
 claude_text() { jq -nc --arg t "$1" --arg id "$2" '{type:"assistant",uuid:$id,message:{role:"assistant",content:[{type:"text",text:$t}]}}'; }
+claude_note() { jq -nc --arg t "$1" --arg id "$2" '{type:"assistant",uuid:$id,message:{role:"assistant",content:[{type:"thinking",thinking:$t,signature:"x"}]}}'; }
 claude_tool() { jq -nc --arg id "$1" '{type:"assistant",uuid:$id,message:{role:"assistant",content:[{type:"tool_use",id:$id,name:"Bash",input:{}}]}}'; }
 claude_result() { jq -nc '{type:"user",uuid:"r",message:{role:"user",content:[{type:"tool_result",tool_use_id:"x",content:"ok"}]}}'; }
 
@@ -142,6 +143,21 @@ run_guard turn "$T"
 { claude_user "続行" u2; claude_text "$JA" a2; } >> "$T"
 run_guard turn "$T"
 [ "$STATUS" -eq 0 ] || fail "a two-kanji reply turned a Japanese user Chinese (got $STATUS)"
+
+# Progress notes arrive as thinking blocks on newer Claude models; an empty
+# thinking block (hidden reasoning) is not text.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_note "$EN" n1; claude_tool t1; claude_result; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "English progress note in a thinking block was not flagged (got $STATUS)"
+reset_state
+{ claude_user "$ZH_USER" u1; claude_note "$ZH" n1; claude_tool t1; claude_result; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "Chinese progress note in a thinking block was flagged (got $STATUS)"
+reset_state
+{ claude_user "$ZH_USER" u1; claude_note "" n1; claude_text "$ZH" a1; } > "$T"
+run_guard final "$T"
+[ "$STATUS" -eq 0 ] || fail "an empty thinking block changed the verdict (got $STATUS)"
 
 # A half-written last line costs only itself.
 reset_state
