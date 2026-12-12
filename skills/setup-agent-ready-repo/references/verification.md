@@ -126,8 +126,10 @@ unchanged. Write the resolved ports to a runtime file the agent reads,
 so nothing has to guess where the app is listening.
 
 **Reached by hostname or TLS** — offsetting the port breaks the URL, so
-this does not apply. Fall back to a lockfile mutex and record in
-`verification.md` that only one agent runs the environment at a time.
+this does not apply. Record in `verification.md` that only one agent runs
+the environment at a time, and the status command that shows whether it is
+up. Name a lock file only if a script creates and checks it; a lock that
+nothing takes tells the next agent it is safe when it is not.
 
 ## Mocks
 
@@ -145,6 +147,9 @@ openldap container; a database takes the real database in a container
 rather than a mock.
 
 ## A remote test environment
+
+Write this section only when CI really deploys somewhere; otherwise say
+there is none, so no agent waits on a deploy that never comes.
 
 Record three things and no more: how to reach it, where credentials come
 from — the vault or variable name, never the value — and whether the
