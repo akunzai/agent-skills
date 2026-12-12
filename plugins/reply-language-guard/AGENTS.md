@@ -33,6 +33,10 @@ mise run lint
 - A typed user message is one that does not start with a tag or a generated
   heading. Injected notifications, system reminders, and expanded slash
   commands all do, and must not decide the user's language.
+- A configured reply language outranks the typed one, because users who
+  sometimes type English still want replies in their configured language.
+  Tests set `CLAUDE_CONFIG_DIR` to a temporary directory so the developer's
+  own settings never leak into a run.
 - Default thresholds came from the CJK share of past Claude Code replies to
   Chinese prompts, which sat below 0.1 or above 0.6 almost without exception;
   none of about two thousand Chinese replies carried enough kana or Hangul to

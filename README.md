@@ -206,9 +206,9 @@ cannot see your Windows `claude` / `codex`.
   workers for repository evidence, running-app evidence capture, and safe-log
   summaries across every plugin runtime.
 - [`reply-language-guard`](plugins/reply-language-guard/README.md) — nudges
-  the agent back to your language when its replies drift into English or
-  another CJK language during long, tool-heavy turns, for users who write in
-  Chinese, Japanese, or Korean.
+  the agent back to your reply language (configured, or the Chinese,
+  Japanese, or Korean you type) when its replies drift into another language
+  during long, tool-heavy turns.
 - [`spoken-tts`](plugins/spoken-tts/README.md) — opt-in per-conversation spoken
   summaries (`<spoken>` tags) and a CLI to speak a named passage, using
   `edge-tts` (recommended) or macOS `say`.

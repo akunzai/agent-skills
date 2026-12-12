@@ -14,6 +14,10 @@ fail() {
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 export REPLY_LANGUAGE_GUARD_STATE_DIR="$TMP_DIR/state"
+# Keep the developer's own Claude Code settings and language out of the run.
+export CLAUDE_CONFIG_DIR="$TMP_DIR/claude-config"
+mkdir -p "$CLAUDE_CONFIG_DIR"
+unset REPLY_LANGUAGE_GUARD_LANGUAGE
 # Hosts are told apart by environment; start every case from Claude Code.
 unset ANTIGRAVITY_AGENT ANTIGRAVITY_CONVERSATION_ID COPILOT_CLI PLUGIN_ROOT GROK_HOOK_EVENT
 
@@ -101,6 +105,31 @@ expect_lang "$JA_USER" "$ZH" 2 "Chinese reply to a Japanese prompt was not flagg
 expect_lang "$JA_USER" "$EN" 2 "English reply to a Japanese prompt was not flagged"
 expect_lang "$KO_USER" "$KO" 0 "Korean reply to a Korean prompt was flagged"
 expect_lang "$KO_USER" "$JA" 2 "Japanese reply to a Korean prompt was not flagged"
+
+# A request for another language in the user's own message is honoured.
+expect_lang "請用英文回覆我，說明這個建置問題" "$EN" 0 "English reply the user asked for was flagged"
+expect_lang "このビルドの問題を英語で説明してください" "$EN" 0 "English reply asked for in Japanese was flagged"
+expect_lang "$ZH_USER" "$JA" 2 "asking for nothing still let Japanese through"
+
+# A configured reply language wins over the language the user types.
+printf '{"language":"zh-TW"}\n' > "$CLAUDE_CONFIG_DIR/settings.json"
+expect_lang "please fix this build issue for me" "$EN" 2 "English reply under a zh-TW setting was not flagged"
+case "$ERR" in *"reply language is set to Chinese"*) ;; *) fail "configured reminder misworded: $ERR" ;; esac
+expect_lang "please fix this build issue for me" "$ZH" 0 "Chinese reply under a zh-TW setting was flagged"
+expect_lang "please answer in English this time" "$EN" 0 "explicit English request under a zh-TW setting was flagged"
+# The project's settings outrank the user's.
+PROJ="$TMP_DIR/proj"
+mkdir -p "$PROJ/.claude"
+printf '{"language":"日本語"}\n' > "$PROJ/.claude/settings.json"
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$ZH" a1; } > "$T"
+run_guard turn "$T" "$(jq -nc --arg c "$PROJ" '{cwd:$c}')"
+[ "$STATUS" -eq 2 ] || fail "project language setting was ignored (got $STATUS)"
+# The environment outranks every settings file; a language it cannot map
+# falls back to following the user's typing.
+REPLY_LANGUAGE_GUARD_LANGUAGE=English expect_lang "$ZH_USER" "$EN" 0 "env English setting still flagged English"
+REPLY_LANGUAGE_GUARD_LANGUAGE=Deutsch expect_lang "$ZH_USER" "$EN" 2 "unmapped language did not fall back to the user's typing"
+rm -f "$CLAUDE_CONFIG_DIR/settings.json"
 
 # English user: English replies are correct.
 reset_state

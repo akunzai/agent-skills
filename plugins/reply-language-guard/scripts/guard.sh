@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# reply-language-guard hook: when the user writes in Chinese, Japanese, or
-# Korean and the agent's user-facing text drifts into another language
-# (English, or another of the three), tell the agent once and let it carry on. A one-off reply-language setting fades over long,
+# reply-language-guard hook: when the agent's user-facing text drifts out of
+# the user's reply language, tell the agent once and let it carry on. The
+# reply language is the configured one (REPLY_LANGUAGE_GUARD_LANGUAGE, else
+# Claude Code's `language` setting), or else the Chinese, Japanese, or Korean
+# the user types. A one-off reply-language setting fades over long,
 # tool-heavy turns; this hook only speaks up after the drift has happened.
 #
 # Usage (from the plugin hook manifests):
@@ -92,13 +94,38 @@ min_units="${REPLY_LANGUAGE_GUARD_MIN_UNITS:-40}"
 threshold="${REPLY_LANGUAGE_GUARD_THRESHOLD:-0.3}"
 cooldown="${REPLY_LANGUAGE_GUARD_COOLDOWN:-5}"
 judge_mode="turn"
+
+# The configured reply language, mapped to zh|ja|ko|en; "" when none is set
+# or it names another language, and the user's typing then decides.
+map_lang() {
+  local l
+  l="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+  case "$l" in
+    zh* | *chinese* | *中文* | *華語* | *华语* | *漢語* | *汉语*) printf 'zh' ;;
+    ja* | *japanese* | *日本語* | *日文*) printf 'ja' ;;
+    ko* | *korean* | *한국어* | *韓文*) printf 'ko' ;;
+    en* | *english* | *英文*) printf 'en' ;;
+  esac
+}
+configured="${REPLY_LANGUAGE_GUARD_LANGUAGE:-}"
+if [[ -z "$configured" && "$fmt" == claude ]]; then
+  # Claude Code settings, most specific first. Managed settings are not read.
+  cwd="$(field '.cwd')"
+  for f in ${cwd:+"$cwd/.claude/settings.local.json" "$cwd/.claude/settings.json"} \
+    "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json"; do
+    [[ -f "$f" ]] || continue
+    configured="$(jq -r '.language // empty | strings' "$f" 2>/dev/null | tr -d '\r' || true)"
+    [[ -z "$configured" ]] || break
+  done
+fi
+target="$(map_lang "$configured")"
 [[ "$mode" == final ]] && judge_mode="final"
 
 # Only the transcript's tail is read: a long session's file runs to tens of
 # megabytes and this runs after every tool call.
 verdict="$(tail -n "${REPLY_LANGUAGE_GUARD_WINDOW:-3000}" "$transcript" \
   | jq -sc \
-      --arg fmt "$fmt" --arg after "$last_id" --arg cached "$user_lang" \
+      --arg fmt "$fmt" --arg after "$last_id" --arg target "$target" --arg cached "$user_lang" \
       --arg mode "$judge_mode" --argjson min "$min_units" --argjson thr "$threshold" \
       -f "$script_dir/extract.jq" 2>/dev/null | tr -d '\r' || true)"
 [[ -n "$verdict" ]] || pass
@@ -143,11 +170,15 @@ lang_name() {
   esac
 }
 wrote="$(lang_name "$v_text")"
-writes="$(lang_name "$user_lang")"
-if [[ "$mode" == final ]]; then
-  message="reply-language-guard: your final reply is in ${wrote}, but the user writes in ${writes}. Rewrite that reply in the user's language as your instructions set it; code, identifiers, commands, and quoted output stay as they are. If the user explicitly asked for ${wrote}, keep it and end your turn without repeating the reply."
+if [[ -n "$target" ]]; then
+  expected="the user's reply language is set to $(lang_name "$target")"
 else
-  message="reply-language-guard: your recent messages to the user are in ${wrote}, but the user writes in ${writes}. Write every user-facing message from here on, including notes between tool calls, in the user's language as your instructions set it; code, identifiers, commands, and quoted output stay as they are. Ignore this if the user explicitly asked for ${wrote}."
+  expected="the user writes in $(lang_name "$user_lang")"
+fi
+if [[ "$mode" == final ]]; then
+  message="reply-language-guard: your final reply is in ${wrote}, but ${expected}. Rewrite that reply in the user's language as your instructions set it; code, identifiers, commands, and quoted output stay as they are."
+else
+  message="reply-language-guard: your recent messages to the user are in ${wrote}, but ${expected}. Write every user-facing message from here on, including notes between tool calls, in the user's language as your instructions set it; code, identifiers, commands, and quoted output stay as they are."
 fi
 
 if [[ "$is_antigravity" == 1 ]]; then

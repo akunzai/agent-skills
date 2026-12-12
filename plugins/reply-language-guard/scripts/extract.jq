@@ -2,18 +2,23 @@
 # agent's user-facing text has drifted out of the user's language.
 #
 # Args: $fmt (claude|codex|copilot|antigravity), $after (id of the last text
-# already judged, or ""), $cached (the user language cached for the session,
-# or ""), $mode (turn|final), $min (minimum CJK characters plus Latin words
-# before judging), $thr (CJK share below which text counts as Latin-script).
+# already judged, or ""), $target (the configured reply language zh|ja|ko|en,
+# or "" to follow the user's typing), $cached (the typed language cached for
+# the session, or ""), $mode (turn|final), $min (minimum CJK characters plus
+# Latin words before judging), $thr (CJK share below which text counts as
+# Latin-script).
 #
 # Languages: "zh", "ja", "ko" (told apart by script), "latin" (English or any
 # other Latin-script text), and "" for text with too little CJK to decide.
 #
-# Output: {user_lang, text_lang, judged, drift, last_id}
+# Output: {user_lang, text_lang, judged, asked, drift, last_id}
 #   user_lang  from the last typed user message, null if none in the window
 #   text_lang  language of the judged text, null when not judged
 #   judged     the selected text was long enough to judge
-#   drift      judged, the user writes zh/ja/ko, and the text's language differs
+#   asked      the last typed message names the text's language, as in
+#              "reply in English": the user asked for it, so it is no drift
+#   drift      judged, not asked, and the text's language is not the target:
+#              the configured language, else the user's typed zh/ja/ko
 #   last_id    id of the newest text considered, for the caller's state
 
 def strip_code:
@@ -40,6 +45,13 @@ def text_lang: (.han + .kana + .hangul) as $c
 def strip_injected:
   gsub("<system-reminder>[\\s\\S]*?</system-reminder>"; "")
   | gsub("^\\s+|\\s+$"; "");
+# Names a user would write when asking for a reply in that language.
+def asks_for($l): test({
+    latin: "in English|English (repl|answer|respon)|英文|英語|英语|영어",
+    zh: "in Chinese|Chinese (repl|answer|respon)|中文|華語|华语|漢語|汉语|中国語|중국어",
+    ja: "in Japanese|Japanese (repl|answer|respon)|日文|日語|日语|日本語|일본어",
+    ko: "in Korean|Korean (repl|answer|respon)|韓文|韩文|韓語|韩语|韓国語|한국어"
+  }[$l] // "$^"; "i");
 # A typed message: injected context, notifications, and expanded slash
 # commands all start with a tag or a generated heading.
 def typed: select(length > 0 and (startswith("<") | not) and (startswith("# AGENTS.md") | not));
@@ -95,7 +107,8 @@ def events:
 | (if $ui == null then null else ($ev[$ui].t | strip_code | user_lang) end) as $user_lang
 # The typed message can fall outside a long turn's window; the caller then
 # supplies the language it cached for this session.
-| ($user_lang // $cached) as $lang
+| (if $target != "" then $target else ($user_lang // $cached) end) as $lang
+| (if $lang == "en" then "latin" else $lang end) as $want
 | [ $ev | to_entries[] | select(.value.k == "a" and ($ui == null or .key > $ui)) | .value ] as $since_user
 | ([ $since_user | to_entries[] | select(.value.id == $after) | .key ] | last) as $ai
 | (if $mode == "final" then ($since_user | if length > 0 then [last] else [] end)
@@ -104,10 +117,12 @@ def events:
 | ($sel | map(.t) | join("\n") | strip_code | scripts) as $s
 | (($s.han + $s.kana + $s.hangul + $s.words) >= $min) as $judged
 | (if $judged then ($s | text_lang) else null end) as $text_lang
+| ($judged and $ui != null and ($ev[$ui].t | asks_for($text_lang))) as $asked
 | {
     user_lang: $user_lang,
     text_lang: $text_lang,
     judged: $judged,
-    drift: ($judged and ($lang | IN("zh", "ja", "ko")) and $text_lang != $lang),
+    asked: $asked,
+    drift: ($judged and ($asked | not) and ($lang | IN("zh", "ja", "ko", "en")) and $text_lang != $want),
     last_id: (if ($sel | length) > 0 then ($sel | last | .id) else null end)
   }
