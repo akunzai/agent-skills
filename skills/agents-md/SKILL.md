@@ -30,7 +30,6 @@ Root file holds:
 - Package manager, when it is not the ecosystem default
 - Build/test/typecheck commands that are non-standard or costly to discover
 - Context pointers to domain docs, schemas, gold-standard tests, and skills
-- Prevent Recurrence so later agents lock discoveries down
 
 Everything else lives behind a pointer: a domain doc, a nested `AGENTS.md`, or
 a skill. Hand-author from repo evidence; skip init-script dumps.
@@ -64,9 +63,9 @@ or "ALWAYS".
 
 ## Monorepo boundaries
 
-Root `AGENTS.md` owns policy, shared `docs/`, cross-package completion, and
-Prevent Recurrence. Add a nested file only at an **autonomous boundary**. It is an
-adapter for local invariants, domain pointers, and completion criteria.
+Root `AGENTS.md` owns policy, shared `docs/`, and cross-package completion.
+Add a nested file only at an **autonomous boundary**. It is an adapter for
+local invariants, domain pointers, and completion criteria.
 
 Do not create files for `src/` or `tests`; add a deeper file only for a durable
 local decision, and remove it when the decision disappears. Keep commands in
@@ -139,45 +138,14 @@ Load [references/templates.md](references/templates.md) for this branch.
 - On a bloated existing file, group leftovers by domain, ask which of any
   contradictory pair to keep, and flag no-ops / vague / obvious lines for
   deletion.
-- Include the `Prevent Recurrence` section rules in `AGENTS.md` so all future
-  agents follow them.
+- Leave lessons out of the file. The `reflect` skill decides whether and
+  where a lesson lands, and fires from its own description, so a copy of its
+  procedure here is only another rule to drift. On an existing file, propose
+  deleting a `## Prevent Recurrence` or self-reflection section, recommending
+  `reflect` where it is not installed, and moving inline `## Lessons Learned`
+  entries to topic files behind a pointer, pending confirmation.
 
 Done when every remaining root line passes the every-task test or is a pointer.
-
-### 4. Prevent Recurrence (on problem-solving)
-
-When solving a problem turns up a gotcha, a hidden config, or an env var
-quirk, and the `reflect` skill is installed, run it: it adds the evidence
-read, why an existing rule was not followed, and the repo-wide audit. Without
-it, the agent MUST:
-
-1. **Candidate**: Name who hits it again, in which file, on what change. No
-   such scenario, nothing to propose. Gates in
-   [references/quality-criteria.md](references/quality-criteria.md).
-2. **Promote**: Offer the first tier that reaches them, and only that one,
-   pending the user's explicit confirmation:
-   - **Enforce it**: an assert, a type, or a test that fails on the mistake
-     itself. Quote its size and the files it touches.
-   - **Comment at the site that must be passed**: the constant a new caller
-     imports, the declaration a change has to touch.
-   - **An agent-facing doc**, only for what no site owns (environment,
-     toolchain, CI, a process spanning files), saying in one sentence why the
-     tiers above cannot hold it. Merge into an existing topic doc, else
-     `docs/agents/<topic>.md`, falling back to `lessons-learned.md` beside
-     it, with a single backtick-path pointer line under Pointers, never a
-     standalone "Lessons Learned" heading.
-3. **Prune**: Before writing to a doc, read the whole file and propose
-   deleting stale, now-enforced, or duplicate entries alongside the addition.
-   The file being open is the trigger, not "periodically".
-4. **Legacy migration**: If this section under an earlier heading stops at
-   writing to a file, or gotchas sit inline under `## Lessons Learned`,
-   propose the current heading and wording and move the inline entries out
-   to topic files, pending confirmation.
-
-Where `reflect` is not installed, say once in the proposal that it covers
-the rest. Done when
-one means of prevention is in front of the user, or no recurrence scenario
-survived the gates.
 
 ## References
 

@@ -20,15 +20,11 @@ This project uses <package manager>.
 - Domain schemas: `src/types/index.ts`
 - Gold-standard test: `tests/example.spec.ts`
 - <Domain> conventions: `docs/<domain>.md`
-
-## Prevent Recurrence
-- **Candidate**: Name who hits this again, in which file, on what change. No such scenario, nothing to propose.
-- **Promote**: Offer the first tier that reaches them and only that one, pending confirmation — enforce it (assert/type/test) with its size quoted, else a comment at that site, else an agent-facing doc (`docs/agents/<topic>.md`, else `docs/agents/lessons-learned.md`) with one backtick-path line under Pointers and one sentence on why the tiers above cannot hold it.
-- **Prune**: When adding to a file, audit the rest of it in the same pass. Drop entries once stale (obsolete version, now enforced, duplicated, or a transcript) — not by a fixed count.
 ```
 
 Omit the package-manager line when it is the ecosystem default. Omit a
-lessons-learned pointer until the first candidate is confirmed and promoted.
+lessons-learned pointer until a topic file exists. No Prevent Recurrence
+section: the `reflect` skill holds that procedure.
 Language-specific rules belong in `docs/<domain>.md`, reached by a
 light-touch index pointer.
 
@@ -37,7 +33,7 @@ Code style bullets belong here only when a nearby file or config proves them.
 ## 2. Monorepo hierarchy
 
 Use the root file for repository-wide policy, shared references, cross-package
-completion criteria, and Prevent Recurrence. A nested file belongs only at an
+and completion criteria. A nested file belongs only at an
 autonomous package or app boundary; it is not a required file in every
 directory.
 
@@ -52,9 +48,6 @@ for local guidance.
 
 ## Cross-package completion
 - When changing a shared contract, validate every affected consumer.
-
-## Prevent Recurrence
-<the shared Prevent Recurrence rules>
 ```
 
 Package file — only its local decisions:
@@ -72,8 +65,7 @@ This package is a <one-sentence description>.
 - <the package-specific evidence required before work is done>
 ```
 
-Do not copy root rules, shared `docs/` pointers, or Prevent Recurrence into the
-package file. Do not create an empty package file that only redirects to the
+Do not copy root rules or shared `docs/` pointers into the package file. Do not create an empty package file that only redirects to the
 root. Omit the Commands section when package configuration is enough; repeat
 the package manager only when it differs from the root or ancestors do not load.
 A subtree gets a deeper `AGENTS.md` only for a durable local decision (for
@@ -124,11 +116,12 @@ On audit, an `@` followed by a repo-relative path in `AGENTS.md` or
 `AGENTS.md`; in a domain doc, a backtick path. Leave `@me`, npm scopes,
 and `owner/action@vN` alone.
 
-## 5. Prevent Recurrence entry shape
+## 5. Gotcha entry shape
 
-A file is the third tier: reach for it only when no code site owns the knowledge,
-and only after a confirmed candidate (see `SKILL.md` §4). Gates live in
-[quality-criteria.md](quality-criteria.md).
+A topic file is `reflect`'s last tier: written only when no check or code site
+can hold the lesson, and only after the user confirms it. Tag the entry with
+the version, OS, or env flag it depends on, so it can be pruned once that is
+gone.
 
 ```markdown
 - [Node 20+] Running `npm test` without `--forceExit` hangs in CI due to an unclosed DB connection in `src/db/client.ts`.

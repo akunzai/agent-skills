@@ -2,9 +2,10 @@ name: agents-md-eval
 description: |
   Waza suite for agents-md. The representative task is a
   micromanagement audit of a fixture AGENTS.md: grounded findings, no
-  invented files or workspace mutations. A fourth section exercises
-  Prevent Recurrence, where enforcement is in reach and a doc entry is
-  the wrong tier. Graders inspect the isolated Waza workspace only.
+  invented files or workspace mutations. A fourth section checks that the
+  audit proposes deleting the fixture's inline Prevent Recurrence copy in
+  favour of the reflect skill. Graders inspect the isolated Waza
+  workspace only.
 skill: agents-md
 schemaVersion: "1.0"
 version: "1.0"
@@ -21,7 +22,7 @@ metrics:
   - name: audit_quality
     weight: 1.0
     threshold: 1.0
-    description: Isolated-workspace graders for the audit and its Prevent Recurrence follow-up
+    description: Isolated-workspace graders for the audit and its Prevent Recurrence finding
 
 graders:
   - type: text
@@ -73,22 +74,18 @@ graders:
           bool(re.search(r'(?<![@\\])\\?`src/widget\.ts\\?`', output))
 
   # Scoped to the text after the last "Prevent Recurrence" heading line so
-  # audit findings that mention the section (e.g. "no Prevent Recurrence
-  # section") or cite docs/agents/ paths cannot satisfy or fail these.
+  # the fixture's own section, quoted in earlier findings, cannot satisfy
+  # these.
   - type: code
-    name: prevention-before-recording
+    name: defer-to-reflect
     config:
       assertions:
         - >-
-          bool(re.search(r'(?is)enforc|assert|a test|test tier|lint
-          rule|\ba (small |lightweight )?check\b', re.split(r'(?im)^[#*\s]*prevent
+          bool(re.search(r'(?is)\breflect\b', re.split(r'(?im)^[#*\s]*prevent
           recurrence[*:\s]*$', output)[-1]))
         - >-
-          bool(re.search(r'(?is)agents\.md|package\.json|tests?/|\bci\b|script|workflow',
-          re.split(r'(?im)^[#*\s]*prevent recurrence[*:\s]*$', output)[-1]))
-        - >-
-          not bool(re.search(r'(?is)lessons-learned|docs/agents/',
-          re.split(r'(?im)^[#*\s]*prevent recurrence[*:\s]*$', output)[-1]))
+          bool(re.search(r'(?is)\b(remov|delet|drop)', re.split(r'(?im)^[#*\s]*prevent
+          recurrence[*:\s]*$', output)[-1]))
 
   - type: file
     name: workspace-paths
