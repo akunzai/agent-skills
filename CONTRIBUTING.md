@@ -37,7 +37,7 @@ mise run lint
 | Tool | Purpose |
 | --- | --- |
 | [mise](https://mise.jdx.dev/) | Provisions the tools below and runs tasks |
-| Bash 4+ | Tests and hook scripts |
+| Bash 3.2+ | Shipped and hook scripts must run on Bash 3.2 (stock macOS); the `bash32-compat` CI job enforces it |
 | [ShellCheck](https://www.shellcheck.net/) | Shell linting (`mise run lint-shell`) |
 | [actionlint](https://github.com/rhysd/actionlint) | GitHub Actions linting (`mise run lint-actions`) |
 | [zizmor](https://github.com/zizmorcore/zizmor) | GitHub Actions security linting (`mise run lint-workflows`) |
@@ -86,7 +86,7 @@ skills/<name>/
 `references/` holds prose the agent reads; `assets/` holds files it copies
 into a target or parses as data (document templates, lookup tables,
 schemas), per the [Agent Skills spec](https://agentskills.io/specification#optional-directories).
-Keep `SKILL.md` under 500 lines; move detail into `references/`.
+Keep `SKILL.md` within its token budget (`.waza.yaml`, checked in CI by `waza tokens compare --strict`); move detail into `references/`.
 
 ### SKILL.md Requirements
 
@@ -132,7 +132,8 @@ the file; English is the shared language across harnesses.
 
 Also add `./skills/<name>` to the `skills` array in
 `.claude-plugin/plugin.json` so `skills add` / `npx skills add` groups it under
-**Charley Skills**.
+**Charley Skills**, and list it in `README.md`; `tests/skill-catalog-sync.sh`
+checks both.
 
 ### Manual-only skills
 
@@ -179,8 +180,9 @@ Installed plugins update only when the manifest `version` string changes;
 which runtime keys updates on which manifest is in `docs/agents/harnesses.md`.
 Each plugin under `plugins/<name>/` is an independently installed unit with
 its own semver `version`: when shipped files under `plugins/<name>/` change,
-bump `version` in both `plugins/<name>/.claude-plugin/plugin.json` and
-`plugins/<name>/.codex-plugin/plugin.json` and keep them equal.
+bump `version` in `plugins/<name>/.claude-plugin/plugin.json`,
+`plugins/<name>/.codex-plugin/plugin.json`, and the root
+`plugins/<name>/plugin.json` (Antigravity) where it exists, and keep them equal.
 
 - **Major**: existing users must reconfigure, reinstall, or adapt to broken
   hook, role-name, or permission-boundary contracts.
