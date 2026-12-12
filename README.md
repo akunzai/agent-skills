@@ -143,7 +143,7 @@ belongs to `reflect`.
 
 #### [`agentsview-extract`](skills/agentsview-extract/SKILL.md)
 
-Persist gotchas, preferences, or a repeated workflow from recorded agent history into `AGENTS.md` or a new skill. After confirmation, installs AgentsView and the official `agentsview-finding-history` skill when they are missing.
+Mine recorded agent history for gotchas and preferences to hand to `reflect`, or for a repeated workflow to draft as a new skill. After confirmation, installs AgentsView, the official `agentsview-finding-history` skill, and `reflect` when they are missing.
 
 #### [`agentsview-resume`](skills/agentsview-resume/SKILL.md)
 
