@@ -82,9 +82,11 @@ Run only when the user asks for it.
 
 1. **Inventory.** List every agent-facing text file with its byte size: the
    `AGENTS.md` / `CLAUDE.md` chain, rule files, skills, review standards, and
-   docs reached by a pointer, following pointers transitively. Read the
-   repo's check commands and CI workflows; run one only if it changes
-   nothing and its output decides a finding.
+   docs reached by a pointer, following pointers transitively. Count
+   tracked files only: skip ignored and vendored ones, and read human docs
+   only for clashes with agent text. Read the check commands and CI; run one
+   only if it writes no more than ignored caches and its output decides a
+   finding.
 2. **Classify.** Sort every claim (by section in a long file) into one
    bucket:
    - **Restates** code, config, scripts, or the tree: delete it; the
@@ -103,7 +105,11 @@ Run only when the user asks for it.
    makes an agent do the wrong thing (a broken pointer, a contradiction),
    **medium** for drift, duplication, or an unenforced rule, **low** for
    no-ops and leftovers. Give one proposed diff per finding (for a large
-   file, a sample and the rule). Edit only after the user confirms. State that the judgement text you kept
+   file, a sample and the rule). Verify each fix against git history, the
+   code, or an external fact's authoritative source (for a contradiction,
+   which side practice follows), and mark what you could not. Describe a
+   secret found in a doc without quoting it. Edit only after the user
+   confirms. State that the judgement text you kept
    is a hypothesis: no ablation tested whether it changes behaviour.
 
 Done when every inventoried file is accounted for in the report.
