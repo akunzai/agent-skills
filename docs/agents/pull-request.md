@@ -53,8 +53,9 @@ are in `docs/agents/verification.md`.
    body already references as `![alt](./after.png)` is rewritten to point at
    the uploaded asset. Only when capture is genuinely impossible, leave a named
    placeholder comment such as `<!-- recording pending: hook firing on Stop -->`.
-3. A collapsed technical trailer holding implementation notes, verification,
-   and lessons learned. Skip affected paths — the forge's own diff view
+3. A collapsed technical trailer holding implementation notes, how it was
+   verified, and lessons learned. A recording or screenshot stays in the
+   visual above, even when it is the verification evidence. Skip affected paths — the forge's own diff view
    already shows those.
 
 ## Commits
