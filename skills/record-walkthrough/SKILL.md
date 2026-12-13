@@ -102,6 +102,9 @@ taps `click`/`type`/`select` targets, so touch-only handlers fire;
 `scenario.locale` (a BCP 47 tag) sets the browser language; Playwright
 otherwise starts in `en-US`, so set it whenever the site is localized.
 `"ignoreHTTPSErrors": true` accepts a self-signed local certificate.
+`"allowHosts": ["localhost"]` aborts every request to any other host, so a
+page's analytics or chat widget sees nothing of the recording; `"*.example.com"`
+matches subdomains. With `--sign-in`, list the sign-in host too.
 
 2. **Record.** From a directory that can `import('playwright')`:
 

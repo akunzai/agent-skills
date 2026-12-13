@@ -419,6 +419,7 @@ import {
   storageStateProblems,
   validateScenario,
   ensureSignedIn,
+  hostAllowed,
 } from "file://${RECORD}";
 
 const fail = (message) => {
@@ -476,6 +477,27 @@ if (!missingExpect.some((p) => p.includes("auth.expect"))) {
 const wellFormed = { auth: { expect: { role: "button", name: "Account" } }, steps: [] };
 if (validateScenario(wellFormed, { sessionMode: "saved" }).length !== 0) {
   fail("a well-formed auth scenario should pass");
+}
+
+// allowHosts names the system under test; "*." matches subdomains only.
+for (const [host, allowed] of [
+  ["localhost", true], ["LOCALHOST", true], ["app.example.com", true], ["example.com", false],
+  ["www.google-analytics.com", false], ["evil-example.com", false], ["[::1]", true],
+]) {
+  if (hostAllowed(host, ["localhost", "*.example.com", "::1"]) !== allowed) {
+    fail("hostAllowed(" + host + ") should be " + allowed);
+  }
+}
+for (const bad of [[], "localhost", [""], [42]]) {
+  if (!validateScenario({ allowHosts: bad, steps: [] }, {}).some((p) => p.includes("allowHosts"))) {
+    fail("allowHosts " + JSON.stringify(bad) + " should be refused");
+  }
+}
+if (!validateScenario({ url: "https://app.example.com/", allowHosts: ["localhost"], steps: [] }, {}).some((p) => p.includes("app.example.com"))) {
+  fail("allowHosts should include the host of scenario.url");
+}
+if (validateScenario({ url: "https://localhost:44302/", allowHosts: ["localhost"], steps: [] }, {}).length !== 0) {
+  fail("allowHosts that includes the scenario's own host should pass");
 }
 
 // One name for how the session is obtained, derived from the flags once.
@@ -959,7 +981,7 @@ EOF
 
 if [ "$check_status" -eq 0 ]; then
   node --input-type=module <<EOF || fail "real browser steps"
-import { loadPlaywright, resolveStatusBar, runScenario, startStatusBar } from "file://${RECORD}";
+import { loadPlaywright, restrictHosts, resolveStatusBar, runScenario, startStatusBar } from "file://${RECORD}";
 
 const fail = (message) => {
   console.error(message);
@@ -1387,6 +1409,24 @@ try {
       fail("the status bar should follow history and hash changes: " + JSON.stringify(history));
     }
     await spa.close();
+
+    // allowHosts: a request to any other host, such as a page's analytics,
+    // never leaves the browser, while the page under test still loads.
+    const seen = [];
+    server.on("request", (req) => seen.push(req.headers.host));
+    const fenced = await browser.newContext({ viewport });
+    await restrictHosts(fenced, ["127.0.0.1"]);
+    const fencedPage = await fenced.newPage();
+    await fencedPage.goto(origin + "/next");
+    const beacon = await fencedPage.evaluate((url) => fetch(url).then(() => "sent", () => "blocked"),
+      "http://localhost:" + server.address().port + "/beacon");
+    if (beacon !== "blocked" || seen.some((host) => host.startsWith("localhost"))) {
+      fail("allowHosts should abort requests to other hosts: " + beacon + " " + JSON.stringify(seen));
+    }
+    if (!(await fencedPage.getByRole("heading", { name: "Next page" }).isVisible())) {
+      fail("allowHosts should still load the allowed host's page");
+    }
+    await fenced.close();
   } finally {
     server.close();
   }
