@@ -76,7 +76,9 @@ Issues and requests share one shape, top to bottom:
    find the thing.
 2. **A visual, inline.** Only formats the forge renders in the
    description itself. A link to an external artifact and a raw HTML or
-   SVG file both fail this test.
+   SVG file both fail this test. It stays above the fold even when it is
+   the verification evidence: a recording collapsed with the verification
+   notes is one most readers never open.
 3. **A collapsed technical trailer.** Everything an implementer needs —
    suspected cause, code paths, repro commands, log excerpts — inside
    `<details><summary>` so it does not push the human summary below the
