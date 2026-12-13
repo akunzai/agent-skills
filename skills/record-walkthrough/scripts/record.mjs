@@ -142,6 +142,30 @@ export function resolveContextOptions(scenario, device, viewport, storageState) 
   };
 }
 
+// scenario.allowHosts keeps a recording from reaching hosts other than the
+// system under test: a page's analytics, tag manager or chat widget would
+// otherwise receive the walkthrough's page views. "*.example.com" matches
+// subdomains only; everything else must match the hostname exactly.
+export function hostAllowed(hostname, allowHosts) {
+  const host = String(hostname).toLowerCase().replace(/^\[|\]$/g, "");
+  return allowHosts.some((entry) => {
+    const allowed = String(entry).toLowerCase();
+    return allowed.startsWith("*.") ? host.endsWith(allowed.slice(1)) : host === allowed;
+  });
+}
+
+// Aborts every HTTP(S) request, iframes and subresources included, whose host
+// is not allowed. WebSockets are not routed and stay open.
+export async function restrictHosts(context, allowHosts) {
+  if (!Array.isArray(allowHosts)) {
+    return;
+  }
+  await context.route(
+    (url) => /^https?:$/.test(url.protocol) && !hostAllowed(url.hostname, allowHosts),
+    (route) => route.abort("blockedbyclient"),
+  );
+}
+
 export function parseArgs(argv) {
   const args = {
     scenario: null,
@@ -1546,6 +1570,7 @@ export async function recordWalkthrough(options) {
     await browser.close().catch(() => {});
     throw new Error(`no browser context to record at ${options.connect}`);
   }
+  await restrictHosts(context, scenario.allowHosts);
   if (effects.cursor && !signIn && !attached) {
     await context.addInitScript(installCursor, effects.cursorAutoHide);
   }
@@ -1754,6 +1779,22 @@ export function validateScenario(scenario, options = {}) {
   }
   if (scenario.ignoreHTTPSErrors !== undefined && typeof scenario.ignoreHTTPSErrors !== "boolean") {
     problems.push("scenario.ignoreHTTPSErrors must be true or false");
+  }
+  if (scenario.allowHosts !== undefined) {
+    const hosts = scenario.allowHosts;
+    if (!Array.isArray(hosts) || hosts.length === 0 || hosts.some((h) => typeof h !== "string" || h === "")) {
+      problems.push('scenario.allowHosts must be a non-empty array of host names, such as ["localhost"]');
+    } else if (scenario.url) {
+      let host = null;
+      try {
+        host = new URL(scenario.url).hostname;
+      } catch {
+        // An unparsable url is reported where the browser opens it.
+      }
+      if (host && !hostAllowed(host, hosts)) {
+        problems.push(`scenario.allowHosts does not include ${host}, the host of scenario.url`);
+      }
+    }
   }
   if (options.sessionMode === "conflict") {
     problems.push(
