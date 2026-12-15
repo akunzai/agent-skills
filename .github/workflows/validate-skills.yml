@@ -23,3 +23,11 @@ jobs:
 
       - name: Validate all skills
         run: mise run lint-skills
+
+      # The token check compares against origin/main, which a default
+      # (shallow, single-ref) checkout does not fetch.
+      - name: Fetch origin/main
+        run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+
+      - name: Check SKILL.md token budgets
+        run: mise run lint-skill-tokens

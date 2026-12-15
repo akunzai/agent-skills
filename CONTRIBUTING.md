@@ -86,7 +86,7 @@ skills/<name>/
 `references/` holds prose the agent reads; `assets/` holds files it copies
 into a target or parses as data (document templates, lookup tables,
 schemas), per the [Agent Skills spec](https://agentskills.io/specification#optional-directories).
-Keep `SKILL.md` within its token budget (`.waza.yaml`, checked in CI by `waza tokens compare --strict`); move detail into `references/`.
+Keep `SKILL.md` within its token budget (`.waza.yaml`, checked by `mise run lint-skill-tokens`); move detail into `references/`.
 
 ### SKILL.md Requirements
 

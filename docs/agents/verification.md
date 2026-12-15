@@ -44,7 +44,7 @@ What that lookup cannot give:
 | The AgentsView CLI contract (pulls a 42 MB pinned binary) | `mise run test-agentsview-contract` |
 | Skill behaviour, live on Copilot's runtime via OpenRouter | `mise run waza -- <suite>` |
 | Only the suites touched vs `origin/main` | `mise run waza -- --changed` |
-| SKILL.md token budget (3000, `.waza.yaml`) | `waza tokens compare origin/main --skills --threshold 10 --strict` |
+| SKILL.md token budget (3000, `.waza.yaml`; part of `lint`) | `mise run lint-skill-tokens` (needs a fetched `origin/main`) |
 | This document still matching the repo | `bash skills/setup-agent-ready-repo/scripts/check-drift.sh --run-entrypoint .` |
 
 **A flaky test gets its cause fixed.** A sleep, a retry until green, or a

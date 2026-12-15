@@ -62,6 +62,12 @@ run = "actionlint"
 description = "Validate SKILL.md spec via waza check"
 run = "bash tests/waza-spec.sh"
 
+# Needs the origin/main ref: it is the base the growth threshold compares to.
+# Runs without OPENROUTER_API_KEY, so validate-skills.yml gates fork PRs too.
+[tasks.lint-skill-tokens]
+description = "Check SKILL.md token budgets (.waza.yaml) and growth vs origin/main"
+run = "waza tokens compare origin/main --skills --threshold 10 --strict"
+
 [tasks.lint-workflows]
 description = "Audit GitHub Actions workflows for security issues with zizmor"
 run = "zizmor --offline .github/workflows"
@@ -76,7 +82,7 @@ run = "bash scripts/check-hidden-unicode.sh"
 
 [tasks.lint]
 description = "Run all linters"
-depends = ["lint-shell", "lint-actions", "lint-skills", "lint-workflows", "lint-secrets", "lint-unicode"]
+depends = ["lint-shell", "lint-actions", "lint-skills", "lint-skill-tokens", "lint-workflows", "lint-secrets", "lint-unicode"]
 
 # The AgentsView CLI is scoped to this task so the other mise jobs do not
 # pull a 42 MB binary. Its Homebrew formula is a macOS-only cask, but the
