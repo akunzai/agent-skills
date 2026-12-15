@@ -40,13 +40,13 @@ grep -v '^gitleaks = ' "$ROOT_DIR/mise.toml" | sed -E \
   -e 's/^zizmor = "[0-9.]+"/zizmor = "1.30.1"/' \
   -e 's/^shellcheck = "[0-9.]+"/shellcheck = "0.11.0"/' \
   -e '/^\[tools\."github:microsoft\/waza"\]/,/^\[/ s/^version = "[0-9.]+"/version = "0.38.7"/' \
-  -e 's/("github:kenn-io\/agentsview" = ")v[0-9]+\.[0-9]+\.[0-9]+/\1v0.44.0/' \
+  -e 's/("github:kenn-io\/agentsview" = ")[0-9]+\.[0-9]+\.[0-9]+/\10.44.0/' \
   -e 's/^SKILLSPECTOR_REF="[0-9a-f]{40}" # v[0-9.]+$/SKILLSPECTOR_REF="c7958a3268d9498644b22edb75d0f051bbc8cbfc" # v2.12.0/' \
   >"$REPO/mise.toml"
 for skill in agentsview-extract agentsview-resume; do
   sed -E \
     -e 's/agentsview==[0-9]+\.[0-9]+\.[0-9]+/agentsview==0.44.0/' \
-    -e 's/agentsview@v[0-9]+\.[0-9]+\.[0-9]+/agentsview@v0.44.0/' \
+    -e 's/agentsview@[0-9]+\.[0-9]+\.[0-9]+/agentsview@0.44.0/' \
     "$ROOT_DIR/skills/$skill/SKILL.md" >"$REPO/skills/$skill/SKILL.md"
 done
 # Pin the copy below the fixture's latest whatever the repo pins today.
@@ -178,11 +178,11 @@ grep -qF '0.38.7' "$MISE_TOML" && fail "old waza version still present in mise.t
 OUT="$(run_script --apply agentsview)"
 [ "$(field changed "$OUT")" = "true" ] || fail "agentsview apply did not report a change: $OUT"
 [ "$(field new_version "$OUT")" = "0.45.0" ] || fail "agentsview resolved wrong version: $OUT"
-grep -qF '"github:kenn-io/agentsview" = "v0.45.0"' "$MISE_TOML" \
+grep -qF '"github:kenn-io/agentsview" = "0.45.0"' "$MISE_TOML" \
   || fail "mise.toml agentsview task pin was not rewritten"
 for f in "$AGENTSVIEW_EXTRACT" "$AGENTSVIEW_RESUME"; do
   grep -qF 'agentsview==0.45.0' "$f" || fail "$f uv install pin was not rewritten"
-  grep -qF 'agentsview@v0.45.0' "$f" || fail "$f mise use pin was not rewritten"
+  grep -qF 'agentsview@0.45.0' "$f" || fail "$f mise use pin was not rewritten"
   grep -qF '0.44.0' "$f" && fail "$f still cites the old agentsview version"
 done
 

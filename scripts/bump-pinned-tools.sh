@@ -123,7 +123,7 @@ current_waza() {
 
 current_agentsview() {
   local result
-  result="$(sed -nE 's/.*"github:kenn-io\/agentsview" = "v([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$MISE_TOML" | head -1)"
+  result="$(sed -nE 's/.*"github:kenn-io\/agentsview" = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$MISE_TOML" | head -1)"
   printf '%s' "$result"
 }
 
@@ -166,13 +166,13 @@ apply_waza() {
 
 apply_agentsview() {
   local new="$1"
-  sed -i.bak -E "s/(\"github:kenn-io\/agentsview\" = \")v[0-9]+\.[0-9]+\.[0-9]+(\")/\1v${new}\2/" "$MISE_TOML"
+  sed -i.bak -E "s/(\"github:kenn-io\/agentsview\" = \")[0-9]+\.[0-9]+\.[0-9]+(\")/\1${new}\2/" "$MISE_TOML"
   rm -f "${MISE_TOML}.bak"
   local f
   for f in "$AGENTSVIEW_EXTRACT_SKILL" "$AGENTSVIEW_RESUME_SKILL"; do
     sed -i.bak -E \
       -e "s/agentsview==[0-9]+\.[0-9]+\.[0-9]+/agentsview==${new}/" \
-      -e "s/agentsview@v[0-9]+\.[0-9]+\.[0-9]+/agentsview@v${new}/" \
+      -e "s/agentsview@[0-9]+\.[0-9]+\.[0-9]+/agentsview@${new}/" \
       "$f"
     rm -f "${f}.bak"
   done
