@@ -55,9 +55,6 @@ jobs:
         with:
           install_args: github:microsoft/waza
 
-      - name: Check token budget
-        run: waza tokens compare origin/main --skills --threshold 10 --strict
-
       - name: Run Waza evaluation
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}

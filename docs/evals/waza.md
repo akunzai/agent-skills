@@ -151,7 +151,7 @@ workflow file, `.waza.yaml`, or `mise.toml`. Fork PRs are skipped. A new
 push cancels the PR's running evaluation, since each run spends OpenRouter
 credit; `workflow_dispatch` runs are never cancelled.
 
-The PR job runs the token check, then only the suites whose
+The PR job runs only the suites whose
 `skills/<name>/` or `evals/<name>/` paths changed vs `origin/main`.
 Changes to the workflow, `.waza.yaml`, `mise.toml`, or
 `evals/run-suites.sh` run every suite. `workflow_dispatch` runs every
@@ -166,11 +166,13 @@ Widen that task's own prompt, not its `follow_up_prompts`: graders read
 answer is invisible to them.
 
 ```bash
-waza tokens compare origin/main --skills --threshold 10 --strict
 bash evals/run-suites.sh --changed
 ```
 
-`--strict` uses the absolute `SKILL.md` budget in
+The token budget is not part of this job: `mise run lint-skill-tokens`
+(`waza tokens compare origin/main --skills --threshold 10 --strict`) runs
+in `mise run lint` and in `validate-skills.yml`, which needs no
+OpenRouter key, so fork PRs are checked too. `--strict` uses the absolute `SKILL.md` budget in
 [`.waza.yaml`](../../.waza.yaml) (3000). `--threshold 10` still fails a
 SKILL.md that grows more than 10% vs `origin/main`.
 
