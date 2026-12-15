@@ -37,7 +37,10 @@ conventions.
    `^1.27`) are rejected. .NET shares `DOTNET_ROOT` (`global.json` selects
    SDK); side-by-side runtimes use tool options
    (`dotnet = ["10", { version = "8.0.14", runtime = "aspnetcore" }]`),
-   where `runtime` needs an exact patch.
+   where `runtime` needs an exact patch. For `github:` exact pins, omit a
+   leading `v` (`"1.2.3"`, not `"v1.2.3"`): mise strips `v` from release
+   tags, so a `v`-prefixed version is not treated as an exact pin and fails
+   `minimum_release_age` on newly published releases.
 
 ```toml
 [tools]
