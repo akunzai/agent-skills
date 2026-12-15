@@ -31,6 +31,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Check out latest main (not the trigger's pinned GITHUB_SHA) so a
+          # queued run sees the prior run's signing commit and does not
+          # re-sign already-signed skills and conflict on git pull --rebase.
+          ref: main
           persist-credentials: false
 
       - name: Set up mise
@@ -50,7 +54,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- '*/skill.oms.sig'
-          git commit -m "chore: sign skills for ${GITHUB_SHA::7}"
+          git commit -m "chore: sign skills for $(git rev-parse --short=7 HEAD)"
           remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           # A merge that landed while signing is signed by its own queued run.
           git pull --rebase "$remote" main
