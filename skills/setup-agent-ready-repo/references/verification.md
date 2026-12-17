@@ -42,6 +42,16 @@ A dependency's own log is often too quiet to show the request that
 proves an integration. Raise its level for the check and restore the
 repo's configuration afterwards, rather than concluding from silence.
 
+## A suite that already fails
+
+A legacy repo often has tests failing before anyone changes a line, and a
+gate that is red on every run stops being read. Record the failures that
+exist today in a file the entrypoint reads, make the gate pass when every
+failure is listed, and state that the file only shrinks. Do not skip,
+delete or mark the failing tests to get green: the list keeps them
+visible, and a fix shows up as a line leaving it. Without the list, a
+regression hides among failures nobody looks at any more.
+
 ## What the repo already documents
 
 Link to what a `README` or `CONTRIBUTING.md` already says, and keep only

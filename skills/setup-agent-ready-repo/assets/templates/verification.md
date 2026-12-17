@@ -51,6 +51,15 @@ and which command lists them.
 skip only hides it. Where the cause cannot be found, delete the test and say
 why in the request, so the gap is on the record rather than in the suite.
 
+<!-- Only where the suite already fails before any change (a legacy repo
+     adopting a gate), keep this paragraph; otherwise delete it: -->
+**`placeholder:known-failures file` only shrinks.** It lists the tests
+that already failed when the gate was adopted, and the gate passes when
+every failure is on that list. A new failure fails the gate; a listed test
+that now passes is removed from the file in the same request. Adding a
+line needs the reason in the request, never a quiet edit to make the gate
+green.
+
 ## Human prerequisites
 
 Run once, by a person. The start command fails until they are done.
