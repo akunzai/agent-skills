@@ -165,6 +165,12 @@ reset_state
 run_guard turn "$T"
 [ "$STATUS" -eq 2 ] || fail "a truncated last line hid the drift (got $STATUS)"
 
+# A failed tool call fires PostToolUseFailure, whose payload adds an error.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$EN" a1; claude_tool t1; } > "$T"
+run_guard turn "$T" '{"hook_event_name":"PostToolUseFailure","tool_name":"Bash","error":"exit 1"}'
+[ "$STATUS" -eq 2 ] || fail "English narration before a failed tool call was not flagged (got $STATUS)"
+
 # Parallel tool calls remind once, not once each.
 reset_state
 { claude_user "$ZH_USER" u1; claude_text "$EN" a1; } > "$T"

@@ -101,9 +101,10 @@ Verification fails when any file was changed, added, or removed after signing.
   flagged the agent's quota, the hook injects wrap-up instructions into the
   model's context. Setup writes a helper under `$XDG_DATA_HOME` and flags under
   `$XDG_STATE_HOME`.
-- **`reply-language-guard`** registers `PostToolUse`, `Stop`, and
-  `PreInvocation` hooks that read the tail of the session transcript locally
-  after every tool call, model invocation, and turn, and in Claude Code the
+- **`reply-language-guard`** registers `PostToolUse`, `PostToolUseFailure`,
+  `Stop`, and `PreInvocation` hooks that read the tail of the session
+  transcript locally after every tool call (failed ones included), model
+  invocation, and turn, and in Claude Code the
   `language` key of its project and user settings files. When the agent's
   text has drifted out of the user's reply language, the hook adds a one-line
   reminder to the model's context, or asks once for the final reply to be

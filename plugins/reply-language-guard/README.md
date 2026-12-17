@@ -17,9 +17,9 @@ context while replies stay in your language.
   `English`. With none of these set, the Chinese, Japanese, or Korean of your
   last typed message decides (Hangul means Korean, kana means Japanese, other
   CJK text means Chinese), and typing in English turns it off for that turn.
-- **During a turn**: after a tool call (Claude Code, Codex, Copilot) or before
-  a model call (Antigravity CLI), it judges the text written since its last
-  check. If that text is in another language, it adds a one-line reminder
+- **During a turn**: after a tool call, failed ones included (Claude Code,
+  Codex, Copilot), or before a model call (Antigravity CLI), it judges the
+  text written since its last check. If that text is in another language, it adds a one-line reminder
   naming both languages, then stays quiet for at least five checks.
 - **At the end of a turn** (Claude Code, Codex, Copilot): if the final reply
   is in another language, it asks once for a rewrite.
@@ -36,9 +36,9 @@ context while replies stay in your language.
   in 「請用英文回覆」 or "answer in English", text in it is left alone.
   Subagent text is never judged.
 
-Its `PostToolUse`, `Stop`, and `PreInvocation` hooks read the tail of the
-session transcript on this machine and keep a small state file under `/tmp`;
-see [SECURITY.md](../../SECURITY.md#plugin-hooks).
+Its `PostToolUse`, `PostToolUseFailure`, `Stop`, and `PreInvocation` hooks
+read the tail of the session transcript on this machine and keep a small
+state file under `/tmp`; see [SECURITY.md](../../SECURITY.md#plugin-hooks).
 
 ## Install
 

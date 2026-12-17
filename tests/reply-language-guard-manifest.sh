@@ -35,9 +35,10 @@ CLAUDE_VER="$(jq -r '.version' "$CLAUDE_PLUGIN_JSON")"
 [ "$(jq -r '.hooks' "$CODEX_PLUGIN_JSON")" = "./hooks/hooks.json" ] \
   || fail "Codex hooks field must point at ./hooks/hooks.json"
 
-# Claude Code, Codex, and Copilot share the nested hooks file.
+# Claude Code, Codex, and Copilot share the nested hooks file. A failed tool
+# call fires PostToolUseFailure, not PostToolUse, in Claude Code and Copilot.
 # shellcheck disable=SC2016
-for pair in "PostToolUse:turn" "Stop:final"; do
+for pair in "PostToolUse:turn" "PostToolUseFailure:turn" "Stop:final"; do
   event="${pair%%:*}" mode="${pair#*:}"
   command="$(jq -r ".hooks.${event}[0].hooks[0].command // empty" "$HOOKS_JSON")"
   [ "$command" = '${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh '"$mode" ] \

@@ -22,7 +22,13 @@ mise run lint
   non-empty `thinking` blocks: newer models return the notes between tool
   calls there, and hidden reasoning leaves those blocks empty.
 - `hooks/hooks.json` uses the Claude Code, Codex, and Copilot format
-  (`PostToolUse`, `Stop`; exit 2 hands stderr to the model). The root
+  (`PostToolUse`, `PostToolUseFailure`, `Stop`; exit 2 hands stderr to the
+  model). Claude Code and Copilot fire `PostToolUseFailure`, not
+  `PostToolUse`, after a failed tool call
+  (https://code.claude.com/docs/en/hooks#posttoolusefailure). Codex has no
+  such event and ignores the key: its `HookEventsToml` does not deny unknown
+  fields (codex-rs/protocol/src/hooks.rs, 0.178.0), and its `PostToolUse`
+  already runs after a Bash command that exits non-zero. The root
   `hooks.json` is Antigravity's (`PreInvocation`; JSON with `injectSteps` on
   stdout, always a JSON object).
 
