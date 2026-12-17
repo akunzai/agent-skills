@@ -25,7 +25,10 @@ context while replies stay in your language.
   is in another language, it asks once for a rewrite.
 - **What counts**: code blocks, inline code, and URLs are ignored. Text is
   judged once it holds about 40 CJK characters plus English words; anything
-  shorter waits for more. Text counts as English when CJK characters make up
+  shorter waits for more. When the reply language is Chinese, Japanese, or
+  Korean, a single message with no CJK characters and at least five English
+  words counts as English on its own, so a short English note between tool
+  calls is caught even right after a Chinese one. Text counts as English when CJK characters make up
   less than 30% of that total; otherwise Hangul as at least half of its CJK
   characters makes it Korean, kana as at least 15% of its kana and Han makes
   it Japanese, and the rest is Chinese.

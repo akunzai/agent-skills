@@ -24,7 +24,7 @@ unset ANTIGRAVITY_AGENT ANTIGRAVITY_CONVERSATION_ID COPILOT_CLI PLUGIN_ROOT GROK
 EN="I have updated the configuration so the build reads the new settings file, then I ran the whole test suite again and every check passed. Next I will look at the remaining warnings in the linter output and fix the ones that come from this change before I report back."
 ZH="我已經更新設定，讓 build 讀取新的 settings 檔，接著重新執行整個測試套件，所有檢查都通過了。接下來我會看 linter 輸出裡剩下的警告，先修掉這次修改造成的部分，再向你回報結果。"
 ZH_USER="請幫我修好這個 build 的問題"
-SHORT_EN="Now let me check the logs."
+SHORT_EN="Checking the logs."
 CODE_BLOCK=$'```\nThe quick brown fox jumps over the lazy dog again and again while the build runs every single test in the whole repository and prints a very long English log that should never count as prose.\n```'
 
 claude_user() { jq -nc --arg t "$1" --arg id "$2" '{type:"user",uuid:$id,message:{role:"user",content:$t}}'; }
@@ -191,6 +191,39 @@ mkdir -m 700 "$REPLY_LANGUAGE_GUARD_STATE_DIR"
 { claude_user "$ZH_USER" u1; claude_text "$EN" a1; } > "$T"
 PATH="$SHIM:$PATH" run_guard turn "$T"
 [ "$STATUS" -eq 0 ] || fail "a check ran while another held the lock (got $STATUS)"
+
+# A Chinese note cannot carry the short English notes after it (#438): with a
+# CJK target, a note with no CJK and at least five words is drift on its own.
+reset_state
+{ claude_user "請幫我修這個測試，然後回報結果" u1
+  claude_note "已完成第一步，二十二個測試全數通過。接著把模擬服務接進開發腳本，然後檢查個資。" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "a short Chinese note was flagged (got $STATUS)"
+claude_note "Now wiring it into the dev script:" a2 >> "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "a short English note after a Chinese one was not flagged (got $STATUS)"
+# The same under a configured zh-TW language, with an English-typed prompt.
+reset_state
+{ claude_user "fix the flaky test please" u1; claude_text "Next, the CI and docs:" a1; } > "$T"
+REPLY_LANGUAGE_GUARD_LANGUAGE=zh-TW run_guard turn "$T"
+[ "$STATUS" -eq 2 ] || fail "a five-word English note under zh-TW was not flagged (got $STATUS)"
+# Mixed text still waits for the pooled minimum.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "接著跑 the full test suite on the VM" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "a short mixed note was judged on its own (got $STATUS)"
+# The rule is for CJK targets only: an English user's short notes stay quiet.
+reset_state
+{ claude_user "Please fix the build" u1; claude_text "Now wiring it into the dev script:" a1; } > "$T"
+run_guard turn "$T"
+[ "$STATUS" -eq 0 ] || fail "a short English note to an English user was flagged (got $STATUS)"
+# The final reply is judged alone by the same rule.
+reset_state
+{ claude_user "$ZH_USER" u1; claude_text "$ZH" a1; claude_tool t1; claude_result
+  claude_text "All tests pass and the branch is pushed." a2; } > "$T"
+run_guard turn "$T"
+run_guard final "$T"
+[ "$STATUS" -eq 2 ] || fail "a short English final reply after Chinese text passed (got $STATUS)"
 
 # English user: English replies are correct.
 reset_state
