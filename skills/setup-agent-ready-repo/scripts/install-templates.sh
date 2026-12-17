@@ -4,8 +4,8 @@ set -euo pipefail
 # Copies this skill's document templates into a target repository, and checks
 # installed documents for what an instruction cannot prevent: an unresolved
 # <angle placeholder>, a guarantee the current
-# templates pin that the document no longer carries, and an @path file
-# reference in any docs/agents/*.md.
+# templates pin that the document no longer carries, an @path file
+# reference in any docs/agents/*.md, and a glab command current glab rejects.
 #
 # Copying is the point. A model asked to write a document from a template
 # regenerates it, rewording the sentences guarantees.tsv matches. Copying the
@@ -22,8 +22,8 @@ usage: install-templates.sh --forge <github|gitlab|none> [--force] [DIR]
   --force   overwrite a destination that already exists
   --check   scan installed documents for unresolved placeholders,
             guarantees the current templates pin but the document lost, and
-            @path file references in any docs/agents/*.md;
-            exits non-zero when it finds any
+            @path file references and glab flags current glab rejects
+            in any docs/agents/*.md; exits non-zero when it finds any
   DIR       repository root (default: current directory)
 USAGE
 }
@@ -139,6 +139,29 @@ check_at_path_refs() {
   return "$found"
 }
 
+check_glab_syntax() {
+  # glab spells JSON output differently per command, and an older template
+  # (setup-matt-pocock-skills' GitLab issue tracker among them) carries the
+  # wrong one: `glab mr list` takes -F json and has no -O, while
+  # `glab issue list` takes -O json and its -F is --output-format
+  # (details|ids|urls). Bare `glab mr note` is the deprecated root command;
+  # comments go through `glab mr note create`. One grep over the file, as in
+  # check_at_path_refs, for bash 3.2.
+  local file=$1 rel=${1#"$DIR"/} found=0 lineno cmd
+  while IFS=: read -r lineno cmd; do
+    case "$cmd" in
+      "glab mr list"*" -O "*|"glab mr list"*" --output json"*)
+        printf 'GLAB        %s:%s glab mr list takes -F json, not -O json\n' "$rel" "$lineno"; found=1 ;;
+      "glab issue list"*" -F json"*|"glab issue list"*" --output-format json"*)
+        printf 'GLAB        %s:%s glab issue list takes -O json; its -F is --output-format\n' "$rel" "$lineno"; found=1 ;;
+      "glab mr note "create*|"glab mr note "resolve*|"glab mr note "reopen*|"glab mr note "draft*) ;;
+      "glab mr note"*)
+        printf 'GLAB        %s:%s bare glab mr note is deprecated; use glab mr note create\n' "$rel" "$lineno"; found=1 ;;
+    esac
+  done < <(grep -noE 'glab (mr|issue) (list|note)[^`]*' "$file" || true)
+  return "$found"
+}
+
 check_docs() {
   local found=0 f leftover kind
   for f in "$DEST/issue-tracker.md" "$DEST/pull-request.md" \
@@ -167,11 +190,13 @@ check_docs() {
     for f in "$DEST"/*.md; do
       [ -f "$f" ] || continue
       check_at_path_refs "$f" || found=1
+      check_glab_syntax "$f" || found=1
     done
   fi
   if [ "$found" -eq 0 ]; then
     echo "documents carry no unresolved placeholder, no @path file reference,"
-    echo "and are level with every guarantee the current templates pin"
+    echo "no glab flag current glab rejects, and are level with every guarantee"
+    echo "the current templates pin"
   fi
   return "$found"
 }

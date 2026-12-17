@@ -20,9 +20,9 @@ Write issue titles and descriptions in **<language>**.
 
 ## Conventions
 
-- **Create**: `<gh issue create --title "..." --body "..." | glab issue create --title "..." --description "..."`. Use a heredoc for multi-line bodies.
+- **Create**: `<gh issue create --title "..." --body-file <file> | glab issue create --title "..." --description-file <file>>`. For a multi-line body, pass `-` and feed a quoted heredoc on standard input; never nest the heredoc in `$(...)`, which bash 3.2 breaks on an apostrophe.
 - **Read**: `<gh | glab> issue view <number> --comments`
-- **List**: `<gh issue list --state open --json number,title,labels | glab issue list -F json>`
+- **List**: `<gh issue list --state open --json number,title,labels | glab issue list -O json>`
 - **Comment**: `<gh issue comment <number> --body "..." | glab issue note <number> --message "...">`
 - **Label**: `<gh issue edit <number> --add-label "..." | glab issue update <number> --label "...">`
 - **Close**: `<gh | glab> issue close <number>`
