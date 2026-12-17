@@ -42,6 +42,7 @@ is authoritative on structure. What follows only adds what it does not say. -->
    | Appearance | Before/after screenshots |
    | Multi-step interaction | Short recording |
    | Backend or library only | None; test output instead |
+   | Build, packaging or dependencies | None; a before/after inventory of the built output instead |
 
    Pair before and after. At most one diagram unless it is such a pair.
 
