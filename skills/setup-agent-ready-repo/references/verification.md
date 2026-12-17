@@ -186,6 +186,12 @@ that went unverified and why — missing credentials, a service this repo
 does not run, a device that is not available. A document that quietly
 claims full coverage is worse than one that admits a gap.
 
+A check this machine cannot run is not a gap either when another one can.
+Where a check needs a platform or architecture (an x64-only native
+library, a Windows-only server), record which machine or CI job runs it.
+A note that it "cannot run locally" sends the next agent to the unverified
+section instead of to the machine that would have run it.
+
 A gap you could have closed is not a gap. Check each entry against what
 this session already probed: a dependency you saw running is a reason to
 run the check, not a reason to record it as unrunnable. A check you

@@ -47,6 +47,12 @@ and which command lists them.
 | `placeholder:one stage of it` | `placeholder:the command that lists them` |
 | `placeholder:what no task file holds` | `placeholder:command` |
 
+<!-- Where a check runs only on some platform or architecture (an x64-only
+     native dependency, a Windows-only server), keep this line: -->
+`placeholder:check` runs only on `placeholder:platform`; run it on
+`placeholder:the machine or CI job that has it`, not on whatever the
+agent happens to be on.
+
 **A flaky test gets its cause fixed.** A sleep, a retry until green, or a
 skip only hides it. Where the cause cannot be found, delete the test and say
 why in the request, so the gap is on the record rather than in the suite.
