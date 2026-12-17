@@ -123,6 +123,39 @@ case "$OUT" in
   *"NOT ENGLISH"*) fail "--check objected to a document mixing languages: $OUT" ;;
 esac
 
+# --- check flags glab flags current glab rejects, the way
+# setup-matt-pocock-skills' GitLab template writes them, and leaves the
+# correct spellings alone ---
+GLAB_DIR="$TMP_DIR/glab"
+mkdir -p "$GLAB_DIR/docs/agents"
+# shellcheck disable=SC2016  # backticks are literal, not command substitution
+printf '%s\n' '# Issue tracker: GitLab' '' \
+  '- List MRs: `glab mr list -O json`' \
+  '- List issues: `glab issue list -F json`' \
+  '- Comment: `glab mr note`, `glab mr update --label`' \
+  > "$GLAB_DIR/docs/agents/issue-tracker.md"
+OUT="$("$SCRIPT" --check "$GLAB_DIR" 2>&1 || true)"
+for want in 'issue-tracker.md:3 glab mr list takes -F json' \
+            'issue-tracker.md:4 glab issue list takes -O json' \
+            'issue-tracker.md:5 bare glab mr note is deprecated'; do
+  case "$OUT" in
+    *"$want"*) ;;
+    *) fail "--check did not report '$want': $OUT" ;;
+  esac
+done
+GLAB_OK_DIR="$TMP_DIR/glab-ok"
+mkdir -p "$GLAB_OK_DIR/docs/agents"
+# shellcheck disable=SC2016  # backticks are literal, not command substitution
+printf '%s\n' '# Issue tracker: GitLab' '' \
+  '- List MRs: `glab mr list -F json`' \
+  '- List issues: `glab issue list -O json`' \
+  '- Comment: `glab mr note create <iid> -m "..."`, `glab mr note resolve <iid> <id>`' \
+  > "$GLAB_OK_DIR/docs/agents/issue-tracker.md"
+OUT="$("$SCRIPT" --check "$GLAB_OK_DIR" 2>&1 || true)"
+case "$OUT" in
+  *"GLAB"*) fail "--check flagged a correct glab spelling: $OUT" ;;
+esac
+
 # --- check reports a guarantee the document has lost, by name and origin ---
 BEHIND_DIR="$TMP_DIR/behind"
 mkdir -p "$BEHIND_DIR/docs/agents"
