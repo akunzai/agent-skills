@@ -82,7 +82,8 @@ retries back off`.
      meaning: delete its row and fold what it covers into Medium. -->
 
 **Always-human paths**: `placeholder:paths`, such as CI workflows, auth,
-billing, and release. A change touching one is never Low.
+billing, release, dependency versions (a lockfile or central package
+file), and vendored binaries. A change touching one is never Low.
 
 **Enforced by the forge**: `placeholder:what CODEOWNERS or approval rules require, or nothing yet`.
 The tier names the risk; only that enforcement decides how many approvals

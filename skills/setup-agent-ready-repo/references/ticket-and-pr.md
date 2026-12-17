@@ -34,7 +34,11 @@ skill's.
   `glab api projects/:id/approval_rules`). Read only. A response that does
   not settle what is enforced, a permission error included, is recorded as
   unknown, never guessed. Propose CI workflows plus whatever those files
-  already single out.
+  already single out, and the files that pin what the build pulls in: a
+  lockfile or central package-version file, and any vendored binaries
+  checked into the tree. A change there alters what runs without touching
+  a line of product code, and a revert of it does not always restore the
+  environment the old build ran in.
 - **Request titles**: default to no Conventional Commit prefix, whatever
   merged history shows; a prefix in old titles is a habit, not a rule.
   Propose one only where the developer names a tool that reads the title
