@@ -10,6 +10,8 @@
 #
 # Languages: "zh", "ja", "ko" (told apart by script), "latin" (English or any
 # other Latin-script text), and "" for text with too little CJK to decide.
+# With a zh/ja/ko target, one message with no CJK and at least five words is
+# judged "latin" on its own, whatever $min says.
 #
 # Output: {user_lang, text_lang, judged, asked, drift, last_id}
 #   user_lang  from the last typed user message, null if none in the window
@@ -128,16 +130,25 @@ def events:
 | ([ $since_user | to_entries[] | select(.value.id == $after) | .key ] | last) as $ai
 | (if $ai == null then $since_user else $since_user[($ai + 1):] end) as $unjudged
 | def units: map(.t) | join("\n") | strip_code | scripts | (.han + .kana + .hangul + .words);
+  # Each message is judged on its own first. With a CJK target, a message
+  # with no CJK at all and a handful of words is drift by itself: notes
+  # between tool calls run 5-20 words, below the pooled minimum, and pooled
+  # with an earlier CJK message their share still reads as CJK (#438). Mixed
+  # text, where the share is what is ambiguous, keeps the pooled minimum.
+  ($want | IN("zh", "ja", "ko")) as $cjk_target
+| def latin_alone: $cjk_target
+    and any(.[]; .t | strip_code | scripts | (.han + .kana + .hangul == 0 and .words >= 5));
   # The final reply is judged alone, so earlier narration in another language
   # cannot condemn it; a final reply too short to judge alone is judged with
   # the turn's text not yet judged.
   (if $mode == "final" then
      ($since_user | if length > 0 then [last] else [] end) as $last
-     | if ($last | units) >= $min then $last else $unjudged end
+     | if ($last | units) >= $min or ($last | latin_alone) then $last else $unjudged end
    else $unjudged end) as $sel
+| ($sel | latin_alone) as $alone
 | ($sel | map(.t) | join("\n") | strip_code | scripts) as $s
-| (($s.han + $s.kana + $s.hangul + $s.words) >= $min) as $judged
-| (if $judged then ($s | text_lang) else null end) as $text_lang
+| ($alone or ($s.han + $s.kana + $s.hangul + $s.words) >= $min) as $judged
+| (if $alone then "latin" elif $judged then ($s | text_lang) else null end) as $text_lang
 | ($judged and $ui != null and ($ev[$ui].t | asks_for($text_lang))) as $asked
 | {
     user_lang: $user_lang,
