@@ -25,6 +25,9 @@ is authoritative on structure. What follows only adds what it does not say. -->
   there is no tracked issue, drop the section — never leave an unlinked
   `Closes #` or empty issue marker.
 - **Do not open a request, draft included, without the developer asking.**
+- A request built on another one that has not merged yet targets that
+  request's branch, says in its opening which request merges first, and is
+  retargeted to the default branch once that one merges.
 - Open a request with `<gh pr create | glab mr create>` and update it with
   `<gh pr edit | glab mr update>`.
 
@@ -42,6 +45,7 @@ is authoritative on structure. What follows only adds what it does not say. -->
    | Appearance | Before/after screenshots |
    | Multi-step interaction | Short recording |
    | Backend or library only | None; test output instead |
+   | Build, packaging or dependencies | None; a before/after inventory of the built output instead |
 
    Pair before and after. At most one diagram unless it is such a pair.
 
@@ -82,7 +86,8 @@ retries back off`.
      meaning: delete its row and fold what it covers into Medium. -->
 
 **Always-human paths**: `placeholder:paths`, such as CI workflows, auth,
-billing, and release. A change touching one is never Low.
+billing, release, dependency versions (a lockfile or central package
+file), and vendored binaries. A change touching one is never Low.
 
 **Enforced by the forge**: `placeholder:what CODEOWNERS or approval rules require, or nothing yet`.
 The tier names the risk; only that enforcement decides how many approvals

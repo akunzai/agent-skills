@@ -47,9 +47,24 @@ and which command lists them.
 | `placeholder:one stage of it` | `placeholder:the command that lists them` |
 | `placeholder:what no task file holds` | `placeholder:command` |
 
+<!-- Where a check runs only on some platform or architecture (an x64-only
+     native dependency, a Windows-only server), keep this line: -->
+`placeholder:check` runs only on `placeholder:platform`; run it on
+`placeholder:the machine or CI job that has it`, not on whatever the
+agent happens to be on.
+
 **A flaky test gets its cause fixed.** A sleep, a retry until green, or a
 skip only hides it. Where the cause cannot be found, delete the test and say
 why in the request, so the gap is on the record rather than in the suite.
+
+<!-- Only where the suite already fails before any change (a legacy repo
+     adopting a gate), keep this paragraph; otherwise delete it: -->
+**`placeholder:known-failures file` only shrinks.** It lists the tests
+that already failed when the gate was adopted, and the gate passes when
+every failure is on that list. A new failure fails the gate; a listed test
+that now passes is removed from the file in the same request. Adding a
+line needs the reason in the request, never a quiet edit to make the gate
+green.
 
 ## Human prerequisites
 

@@ -42,6 +42,16 @@ A dependency's own log is often too quiet to show the request that
 proves an integration. Raise its level for the check and restore the
 repo's configuration afterwards, rather than concluding from silence.
 
+## A suite that already fails
+
+A legacy repo often has tests failing before anyone changes a line, and a
+gate that is red on every run stops being read. Record the failures that
+exist today in a file the entrypoint reads, make the gate pass when every
+failure is listed, and state that the file only shrinks. Do not skip,
+delete or mark the failing tests to get green: the list keeps them
+visible, and a fix shows up as a line leaving it. Without the list, a
+regression hides among failures nobody looks at any more.
+
 ## What the repo already documents
 
 Link to what a `README` or `CONTRIBUTING.md` already says, and keep only
@@ -175,6 +185,12 @@ An explicit section, not a silent omission. Each entry names the path
 that went unverified and why — missing credentials, a service this repo
 does not run, a device that is not available. A document that quietly
 claims full coverage is worse than one that admits a gap.
+
+A check this machine cannot run is not a gap either when another one can.
+Where a check needs a platform or architecture (an x64-only native
+library, a Windows-only server), record which machine or CI job runs it.
+A note that it "cannot run locally" sends the next agent to the unverified
+section instead of to the machine that would have run it.
 
 A gap you could have closed is not a gap. Check each entry against what
 this session already probed: a dependency you saw running is a reason to

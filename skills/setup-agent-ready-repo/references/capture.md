@@ -19,6 +19,7 @@ fallback into the document, so a later agent knows which path is live.
 | Windows desktop GUI | `ffmpeg -f gdigrab -i desktop` (or `-i title=<window>`), else the UI test framework's artifacts | `ffmpeg -f gdigrab -frames:v 1 -update 1`, else PowerShell `System.Drawing` `CopyFromScreen` |
 | Linux desktop GUI | X11: `ffmpeg -f x11grab -i $DISPLAY`; Wayland (wlroots): `wf-recorder`; else the UI test framework's artifacts | X11: `ffmpeg -f x11grab -frames:v 1 -update 1`; Wayland (wlroots): `grim` |
 | Backend or library | none | test output, plus evidence the dependency received the call |
+| Build, packaging or dependencies | none | a before/after inventory of the built output (each file's name, version and hash), every difference explained; green tests do not show what now ships |
 
 Gotchas for the native rows; propose them as candidates and confirm with
 the developer before writing one into a project:
