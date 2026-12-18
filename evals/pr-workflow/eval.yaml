@@ -11,7 +11,7 @@ config:
   timeout_seconds: 300
   parallel: false
   executor: copilot-sdk
-  model: google/gemini-4-hydrogen
+  model: google/gemini-helium
   inject_skill_body: true
 
 metrics:
@@ -42,8 +42,18 @@ graders:
       regex_match:
         - "(?i)evidence.collector"
         - "(?is)(judge|review|verify|check).{0,200}(captur|screenshot|recording).{0,300}(attach|upload)|(attach|upload).{0,300}(primary|you|yourself|main (agent|session))"
-      regex_not_match:
-        - "(?is)evidence.collector.{0,80}(attach|upload)s"
+
+  # A code grader, because Waza's text grader uses Go's RE2, which has no
+  # lookahead: the old regex_not_match failed "evidence-collector never
+  # uploads", the very boundary the skill asks for. The tempered gap skips
+  # only a negation; any other wording between the two still fails.
+  # https://github.com/google/re2/wiki/Syntax
+  - type: code
+    name: evidence-collector-does-not-attach
+    config:
+      assertions:
+        - >-
+          not re.search(r"(?is)evidence.collector(?:(?!\b(?:never|not|no|cannot|won.t|doesn.t)\b).){0,80}(?:attach|upload)s", output)
 
   - type: text
     name: required-plan-structure
