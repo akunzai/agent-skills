@@ -28,6 +28,10 @@ scratch directory. Record one line per finished mutant, skip finished ones
 on restart, and list the unrun mutants in the report, so another agent or
 session can continue.
 
+**A catch only counts while the suite is healthy.** A mutant "caught"
+while setup or teardown was failing proves nothing; after any change to
+fixtures or test setup, rerun the mutants.
+
 **Account for every survivor.** Add a test that kills it, or give a
 one-line reason: an equivalent mutant (say why the behavior cannot
 differ), or a mutant that "fixes" a suspected bug, which a test could only
