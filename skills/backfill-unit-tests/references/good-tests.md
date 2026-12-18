@@ -12,6 +12,13 @@ passes by construction and proves nothing; `expect(add(2, 3)).toBe(5)` does.
 The mutation-lite gate in the main workflow exists to catch this class of
 test if one slips through.
 
+**A literal the code shares may be a contract.** Before dropping an
+assertion as "copied from the implementation", search for other code that
+reads the same string or value. If something consumes it (a caller that
+matches on an error message, say), it is a contract: keep the assertion,
+loosen it to what the consumer relies on (contains, case-insensitive), and
+name the consumer in a comment.
+
 **Properties where the project already has a library.** With fast-check,
 Hypothesis, proptest, FsCheck, or the like already a dependency, pin a rule
 that holds for every input as a property rather than a few examples:
