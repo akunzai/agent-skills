@@ -82,7 +82,8 @@ test type instead.
 
 6. **Validate.** Run these gates in the primary agent: step 7 repairs from
    their output and Mutation-lite reads each failure, so the output has to
-   stay visible. Run all three gates, in order:
+   stay visible. A worker's report that tests build and pass is a lead,
+   not a gate result: rerun the gates yourself. Run all three gates, in order:
    - **Build** — the full workspace builds/compiles, not just the new test
      file in isolation.
    - **Discoverable** — the project's actual test-run command finds and
