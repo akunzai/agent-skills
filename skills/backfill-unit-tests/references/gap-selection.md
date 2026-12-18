@@ -17,7 +17,9 @@ uncovered.
 
 **Check reachability before generating.** For each candidate, find its
 callers from an entry point and its static or global dependencies (request
-context, singletons, the filesystem). Dead code and code with no seam go
+context, singletons, the filesystem). A caller counts only if it is built and
+shipped: code whose only callers sit in a project outside the solution, or
+one that does not build, is dead too. Dead code and code with no seam go
 straight to the skip list; code that only runs against a real database is
 integration work (out of scope), so skip it with that reason. If more than
 half the candidates are unreachable, stop and report before generating.
