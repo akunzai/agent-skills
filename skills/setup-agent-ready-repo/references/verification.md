@@ -82,6 +82,28 @@ and a transcript is not a place a secret can be taken back from — the
 remedy is rotation, paid by whoever owns the credential. This applies to
 every `.env` line, not only the ones that look secret.
 
+### Shared secrets
+
+When developers and CI need the same secret, give it one store both
+read, and record the store and the name, never the value:
+
+- **GitLab**: a project Secure File. A developer downloads it with
+  `glab securefile download --name <file> --path <dest>` (Developer
+  role); a CI job downloads it with `CI_JOB_TOKEN`. Renewal replaces the
+  file. For many secrets, keep them sops/age-encrypted in git, where
+  review, key-name diffs, history and per-branch values stay, and put
+  only the age key in the Secure File.
+- **GitHub**: Actions secrets are CI-only and write-only, so developers
+  read from a team vault, or from a sops/age file in git whose key sits
+  in both an Actions secret and the vault.
+- **A key pasted in an issue** lives on in its edit history, notification
+  mail and search: move it to the store, then retire the old copy by
+  rotating the key or deleting the whole issue once no branch points to it.
+
+The setup script fetches the file, and fetches it again when the local
+copy no longer decrypts. `AGENTS.md` names the store as one agents leave
+to a person.
+
 ### A setup script for people
 
 Built only when the developer asks, with the `wizard` skill. It is a
