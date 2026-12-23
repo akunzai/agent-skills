@@ -352,7 +352,7 @@ STATUS=$?
 set -e
 [ "$STATUS" -eq 0 ] && [ "$OUT" = "{}" ] || fail "missing jq did not fail open with {} (status $STATUS, out $OUT)"
 
-# Antigravity: inject an ephemeral message on stdout, exit 0.
+# Antigravity: inject a system message on stdout, exit 0.
 reset_state
 # Antigravity wraps typed text as <USER_REQUEST>...</USER_REQUEST> plus metadata.
 { jq -nc --arg t "<USER_REQUEST>
@@ -368,13 +368,34 @@ OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t,invocationNum:
 STATUS=$?
 set -e
 [ "$STATUS" -eq 0 ] || fail "Antigravity hook did not exit 0"
-printf '%s' "$OUT" | jq -e '.injectSteps[0].ephemeralMessage | test("user.s language")' >/dev/null \
+printf '%s' "$OUT" | jq -e '.injectSteps[0].systemMessage.systemMessage | test("user.s language")' >/dev/null \
   || fail "Antigravity hook did not inject the reminder: $OUT"
 reset_state
 { jq -nc --arg t "$ZH_USER" '{type:"USER_INPUT",source:"USER_EXPLICIT",step_index:0,content:$t}'
   jq -nc --arg t "$ZH" '{type:"PLANNER_RESPONSE",source:"MODEL",step_index:1,content:$t}'; } > "$T"
 OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t}' | ANTIGRAVITY_AGENT=1 "$SCRIPT" turn)"
 [ "$OUT" = "{}" ] || fail "Antigravity hook printed more than {} without drift: $OUT"
+
+# Antigravity Stop (final): continue with reason on drift, honour continuationActive, {} without drift.
+reset_state
+{ jq -nc --arg t "$ZH_USER" '{type:"USER_INPUT",source:"USER_EXPLICIT",step_index:0,content:$t}'
+  jq -nc --arg t "$EN" '{type:"PLANNER_RESPONSE",source:"MODEL",step_index:1,content:$t}'; } > "$T"
+set +e
+OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t,continuationActive:false}' \
+  | ANTIGRAVITY_AGENT=1 "$SCRIPT" final)"
+STATUS=$?
+set -e
+[ "$STATUS" -eq 0 ] || fail "Antigravity Stop hook did not exit 0"
+printf '%s' "$OUT" | jq -e '.decision == "continue" and (.reason | test("user.s language"))' >/dev/null \
+  || fail "Antigravity Stop hook did not request continue with reason: $OUT"
+OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t,continuationActive:true}' \
+  | ANTIGRAVITY_AGENT=1 "$SCRIPT" final)"
+[ "$OUT" = "{}" ] || fail "Antigravity Stop hook did not honour continuationActive: $OUT"
+reset_state
+{ jq -nc --arg t "$ZH_USER" '{type:"USER_INPUT",source:"USER_EXPLICIT",step_index:0,content:$t}'
+  jq -nc --arg t "$ZH" '{type:"PLANNER_RESPONSE",source:"MODEL",step_index:1,content:$t}'; } > "$T"
+OUT="$(jq -nc --arg t "$T" '{conversationId:"c",transcriptPath:$t}' | ANTIGRAVITY_AGENT=1 "$SCRIPT" final)"
+[ "$OUT" = "{}" ] || fail "Antigravity Stop hook printed more than {} without drift: $OUT"
 
 # Codex rollout format.
 reset_state

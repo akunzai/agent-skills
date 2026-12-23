@@ -51,10 +51,13 @@ for event in UserPromptSubmit SubagentStop PreToolUse; do
 done
 
 # Antigravity reads only the root hooks file.
-command="$(jq -r ".\"$NAME\".PreInvocation[0].command // empty" "$ANTIGRAVITY_HOOKS_JSON")"
 # shellcheck disable=SC2016
-[ "$command" = '${CLAUDE_PLUGIN_ROOT:-.}/scripts/guard.sh turn' ] \
-  || fail "Antigravity PreInvocation must run guard.sh turn (got: $command)"
+for pair in "PreInvocation:turn" "Stop:final"; do
+  event="${pair%%:*}" mode="${pair#*:}"
+  command="$(jq -r ".\"$NAME\".${event}[0].command // empty" "$ANTIGRAVITY_HOOKS_JSON")"
+  [ "$command" = '${CLAUDE_PLUGIN_ROOT:-.}/scripts/guard.sh '"$mode" ] \
+    || fail "Antigravity $event must run guard.sh $mode (got: $command)"
+done
 
 [ -x "$PLUGIN_DIR/scripts/guard.sh" ] || fail "guard.sh is not executable"
 [ -f "$PLUGIN_DIR/scripts/extract.jq" ] || fail "extract.jq is missing"

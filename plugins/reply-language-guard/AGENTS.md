@@ -29,8 +29,9 @@ mise run lint
   such event and ignores the key: its `HookEventsToml` does not deny unknown
   fields (codex-rs/protocol/src/hooks.rs, 0.178.0), and its `PostToolUse`
   already runs after a Bash command that exits non-zero. The root
-  `hooks.json` is Antigravity's (`PreInvocation`; JSON with `injectSteps` on
-  stdout, always a JSON object).
+  `hooks.json` is Antigravity's (`PreInvocation` running `turn` with
+  `systemMessage`, and `Stop` running `final` with `continuationActive` and
+  `decision: "continue"`; always a JSON object on stdout).
 
 ## Constraints
 

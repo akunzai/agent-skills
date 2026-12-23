@@ -59,7 +59,7 @@ fi
 # A subagent's text is not shown to the user.
 [[ -z "$(field '.agent_id')" ]] || pass
 # Stop already blocked once for this reply: never loop.
-[[ "$(field '.stop_hook_active')" != "true" ]] || pass
+[[ "$(field '.stop_hook_active')" != "true" && "$(field '.continuationActive')" != "true" ]] || pass
 
 transcript="$(field '.transcript_path // .transcriptPath')"
 session="$(field '.session_id // .conversationId // .sessionId')"
@@ -217,7 +217,11 @@ else
 fi
 
 if [[ "$is_antigravity" == 1 ]]; then
-  jq -n --arg msg "$message" '{injectSteps: [{ephemeralMessage: $msg}]}'
+  if [[ "$mode" == final ]]; then
+    jq -n --arg msg "$message" '{decision: "continue", reason: $msg}'
+  else
+    jq -n --arg msg "$message" '{injectSteps: [{systemMessage: {systemMessage: $msg}}]}'
+  fi
   exit 0
 fi
 # Exit 2 hands stderr to the model in Claude Code, Codex, and Copilot.

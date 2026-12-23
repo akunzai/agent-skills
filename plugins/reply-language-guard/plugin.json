@@ -1,10 +1,14 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "reply-language-guard",
+  "displayName": "Reply Language Guard",
   "description": "Nudges the agent back to the user's reply language - configured, or the Chinese, Japanese, or Korean they type - when its replies drift into another language during long, tool-heavy turns.",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "author": {
     "name": "Charley Wu"
   },
+  "homepage": "https://github.com/akunzai/agent-skills/tree/main/plugins/reply-language-guard",
+  "repository": "https://github.com/akunzai/agent-skills",
   "keywords": [
     "language",
     "i18n",
