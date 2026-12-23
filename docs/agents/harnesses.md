@@ -127,7 +127,7 @@ return plain-text prose instead.
 
 ## Antigravity CLI (`agy`)
 
-Verified on macOS, first against Antigravity CLI 1.2.7; entries checked on a later release name that version.
+Verified on macOS, first against Antigravity CLI 1.2.7 and updated against 1.6.3; entries checked on another release name that version.
 
 ### Manifests & Installation
 
@@ -147,6 +147,13 @@ agy plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/spo
 Remote installs clone the repository into `~/.gemini/config/plugins/<name>` and
 record the import in `~/.gemini/config/import_manifest.json`.
 
+`plugins/cheap-dev-workers` does not ship a root `plugin.json` for `agy`.
+Verified with `agy plugin validate` on 1.6.3: Antigravity ignores any custom
+`agents` path field in `plugin.json` and always loads `agents/*.md` expecting
+`tools:` as a YAML `[]string` of Antigravity tool names (`read_file`,
+`grep_search`, `run_command`), which conflicts with Claude Code / Copilot CLI's
+`tools: Read, Grep, Glob` comma-separated string at the same path.
+
 ### Lifecycle Hooks
 
 - **Configuration path**: Root `hooks.json` in the plugin directory (`plugins/<name>/hooks.json`).
@@ -161,14 +168,24 @@ record the import in `~/.gemini/config/import_manifest.json`.
   payload provides `invocationNum` (0-indexed within the turn) and
   `initialNumSteps`. Hooks that should run only on a new user message need to
   gate on `invocationNum == 0` and confirm that `USER_INPUT` follows the last
-  `PLANNER_RESPONSE` in `transcriptPath` (verified on agy 1.5.25). Returns JSON
-  with `injectSteps: [{ "ephemeralMessage": "..." }]` (or nested
-  `systemMessage`) to inject instructions.
-- **Turn Completion (`Stop`)**: Receives `conversationId` and `transcriptPath` on stdin.
-  Does not provide `last_assistant_message` directly; hooks parse the last `PLANNER_RESPONSE`
-  step from the `transcript.jsonl` file.
-- **Identity**: `ANTIGRAVITY_AGENT=1` and `ANTIGRAVITY_CONVERSATION_ID` identify Antigravity runs.
-  Hook payloads provide `conversationId` in camelCase.
+  `PLANNER_RESPONSE` in `transcriptPath` (verified on agy 1.5.25). Return
+  `{ "injectSteps": [{ "systemMessage": { "systemMessage": "..." } }] }` to
+  inject instructions; `ephemeralMessage` is deprecated and converted to a
+  persistent hidden `systemMessage`. Hook stdout is parsed strictly as
+  protojson, so emit `{}` on no-op exits rather than empty output.
+- **Turn Completion (`Stop`)**: Receives `conversationId`, `transcriptPath`,
+  and `continuationActive` (boolean; `true` while the agent is doing work
+  requested by a `Stop` hook in the same turn, to prevent continuation loops) on
+  stdin. Does not provide `last_assistant_message` directly; hooks parse the
+  last `PLANNER_RESPONSE` step from the `transcript.jsonl` file. Return
+  `{ "decision": "continue", "reason": "..." }` to keep the agent running, or
+  `{}` to allow it to stop.
+- **Identity**: `ANTIGRAVITY_AGENT=1` and `ANTIGRAVITY_CONVERSATION_ID` identify
+  Antigravity runs. Hook payloads provide `conversationId` in camelCase.
+  Antigravity also exports `PLUGIN_ROOT` and `PLUGIN_DATA` to plugin command
+  hooks, so shared hooks must test `ANTIGRAVITY_AGENT` /
+  `ANTIGRAVITY_CONVERSATION_ID` before `PLUGIN_ROOT` (otherwise Antigravity is
+  misreported as Codex).
 - **Model**: every hook payload carries `modelName`, the concrete model id
   of that invocation, even when the session is on `auto`
   (`gemini-4-neon-medium`, `claude-sonnet-5-5-low`). It follows a mid-session
