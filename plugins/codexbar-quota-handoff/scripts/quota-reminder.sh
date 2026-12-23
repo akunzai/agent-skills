@@ -6,7 +6,7 @@
 # tool's provider, since the last time this fired.
 #
 # Antigravity CLI receives context via PreInvocation and returns an injected
-# ephemeralMessage on stdout with exit 0.
+# systemMessage on stdout with exit 0.
 #
 # For other tools, Stop alone fires only once per turn — after the whole nested
 # tool-call loop finishes — so a long, continuous stretch of tool calls within a
@@ -41,7 +41,7 @@
 # arguments, and no risk of a tool's own shell reinterpreting a reminder
 # argument (a path, or a leftover command string like "$handoff").
 #
-# When a flag is present, Antigravity injects an ephemeralMessage step via
+# When a flag is present, Antigravity injects a systemMessage step via
 # stdout and exits 0. Other hosts exit 2 with a wrap-up procedure on stderr so
 # the model surfaces the quota, asks before writing a handoff document if
 # the session has unfinished work a later session cannot reconstruct, then
@@ -64,12 +64,17 @@ else
   provider="claude"
 fi
 
+pass() {
+  [[ "$provider" == "antigravity" ]] && printf '{}\n'
+  exit 0
+}
+
 state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
 [[ "$state_home" == /* ]] || state_home="$HOME/.local/state"
 flag_path="${CODEXBAR_QUOTA_FLAG_PATH:-$state_home/codexbar-quota-handoff/quota-low-${provider}.json}"
 
 if [[ ! -f "$flag_path" ]]; then
-  exit 0
+  pass
 fi
 
 # Confirm jq is available *before* claiming the flag. Under `set -e`, a
@@ -177,7 +182,7 @@ if [[ "$provider" == "antigravity" ]]; then
   hook_input=""
   [[ -t 0 ]] || hook_input="$(cat)"
   if antigravity_pool_below_threshold; then
-    exit 0
+    pass
   fi
 fi
 
@@ -197,7 +202,7 @@ fi
 # duplicate-print risk this replaces.
 claimed_path="${flag_path}.claimed.$$"
 if ! mv "$flag_path" "$claimed_path" 2>/dev/null; then
-  exit 0
+  pass
 fi
 
 payload="$(cat "$claimed_path")"
@@ -220,7 +225,7 @@ if [[ "$reset_at" != "unknown" ]]; then
     || reset_epoch="$(date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$reset_at" +%s 2>/dev/null)" \
     || reset_epoch=""
   if [[ -n "$reset_epoch" ]] && (( reset_epoch < $(date -u +%s) )); then
-    exit 0
+    pass
   fi
 fi
 
@@ -266,7 +271,7 @@ message="$(
 message="${message%x}"
 
 if [[ "$provider" == "antigravity" ]]; then
-  jq -n --arg msg "$message" '{injectSteps: [{ephemeralMessage: $msg}]}'
+  jq -n --arg msg "$message" '{injectSteps: [{systemMessage: {systemMessage: $msg}}]}'
   exit 0
 fi
 
