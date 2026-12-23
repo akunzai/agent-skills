@@ -139,20 +139,21 @@ run_case "copilot" "COPILOT_CLI=1" "PLUGIN_ROOT=/tmp/fake-copilot-plugin-root"
 # --- Antigravity CLI: exit 0 with injectSteps JSON on stdout ---
 assert_antigravity_json() {
   local stdout_output="$1" label="$2"
-  local ephemeral_message
-  ephemeral_message="$(printf '%s' "$stdout_output" | jq -r '.injectSteps[0].ephemeralMessage // empty')" \
+  local system_message
+  system_message="$(printf '%s' "$stdout_output" | jq -r '.injectSteps[0].systemMessage.systemMessage // empty')" \
     || fail "[$label] stdout is not JSON (got: $stdout_output)"
-  [ -n "$ephemeral_message" ] || fail "[$label] missing ephemeralMessage (got: $stdout_output)"
-  assert_procedure "$ephemeral_message" "$label"
+  [ -n "$system_message" ] || fail "[$label] missing systemMessage (got: $stdout_output)"
+  assert_procedure "$system_message" "$label"
 }
 
 AGY_FLAG="$TMP_DIR/antigravity/quota-low.json"
 mkdir -p "$(dirname "$AGY_FLAG")"
 
 RC=0
-run_reminder "$EMPTY_HOME" "$WORK_DIR" "$AGY_FLAG" "ANTIGRAVITY_AGENT=1" \
-  </dev/null >/dev/null 2>&1 || RC=$?
+AGY_NOFLAG_OUT="$(run_reminder "$EMPTY_HOME" "$WORK_DIR" "$AGY_FLAG" "ANTIGRAVITY_AGENT=1" \
+  </dev/null 2>/dev/null)" || RC=$?
 [ "$RC" -eq 0 ] || fail "[antigravity] expected exit 0 with no flag file, got $RC"
+[ "$AGY_NOFLAG_OUT" = "{}" ] || fail "[antigravity] expected {} with no flag file, got: $AGY_NOFLAG_OUT"
 
 printf '%s' "$FIXTURE" >"$AGY_FLAG"
 RC=0
@@ -215,10 +216,10 @@ run_pool_case() {
       "PATH=$POOL_BIN:$PATH" "CODEXBAR_CONFIG=$POOL_CONFIG" "$@" 2>/dev/null)" || rc=$?
   [ "$rc" -eq 0 ] || fail "[pool $label] expected exit 0, got $rc"
   if [ "$expect" = skip ]; then
-    [ -z "$out" ] || fail "[pool $label] expected no reminder (got: $out)"
+    [ "$out" = "{}" ] || fail "[pool $label] expected {} when skipped (got: $out)"
     [ -f "$flag" ] || fail "[pool $label] flag for the other pool was claimed"
   else
-    [ -n "$(printf '%s' "$out" | jq -r '.injectSteps[0].ephemeralMessage // empty')" ] \
+    [ -n "$(printf '%s' "$out" | jq -r '.injectSteps[0].systemMessage.systemMessage // empty')" ] \
       || fail "[pool $label] expected a reminder (got: $out)"
     [ ! -f "$flag" ] || fail "[pool $label] flag was not cleared after reminding"
   fi
