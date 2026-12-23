@@ -79,14 +79,17 @@ grep -q '<spoken>' <<<"$inject" || fail "hook-prompt did not inject spoken rules
 grep -q 'hookSpecificOutput' <<<"$inject" \
   || fail "Claude hook-prompt should use hookSpecificOutput: $inject"
 
-# --- Antigravity hook-prompt uses conversationId and injectSteps ---
+# --- Antigravity hook-prompt uses conversationId, systemMessage, and throttles mid-turn ---
 run on --session-id "agy-conv-1" >/dev/null
-agy_prompt_json='{"conversationId":"agy-conv-1","invocationNum":1}'
+agy_prompt_json='{"conversationId":"agy-conv-1","invocationNum":0}'
 agy_inject="$(printf '%s' "$agy_prompt_json" | run hook-prompt)"
-printf '%s' "$agy_inject" | jq -e '.injectSteps[0].ephemeralMessage' >/dev/null \
-  || fail "Antigravity hook-prompt should return injectSteps with ephemeralMessage: $agy_inject"
+printf '%s' "$agy_inject" | jq -e '.injectSteps[0].systemMessage.systemMessage' >/dev/null \
+  || fail "Antigravity hook-prompt should return injectSteps with systemMessage: $agy_inject"
 grep -q '<spoken>' <<<"$agy_inject" \
   || fail "Antigravity hook-prompt did not inject spoken rules: $agy_inject"
+agy_midturn_out="$(printf '%s' '{"conversationId":"agy-conv-1","invocationNum":1}' | run hook-prompt)"
+[ "$agy_midturn_out" = "{}" ] \
+  || fail "Antigravity mid-turn hook-prompt should return {} without re-injecting: $agy_midturn_out"
 
 # --- on with session id enables that session ---
 run off --session-id sess-1 >/dev/null

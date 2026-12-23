@@ -762,7 +762,7 @@ inject_rules() {
     body="End the reply with one trailing <spoken>de-identified one-sentence status in ${locale}</spoken> line. Include a personal field only when this user message asked to hear that field or value. Keep credentials out of the tag. Placeholders may appear."
   fi
   if [[ "$is_antigravity" == 1 || -n "${ANTIGRAVITY_AGENT:-}" ]]; then
-    jq -n --arg msg "$body" '{injectSteps:[{ephemeralMessage:$msg}]}'
+    jq -n --arg msg "$body" '{injectSteps:[{systemMessage:{systemMessage:$msg}}]}'
     return
   fi
   if [[ -n "${COPILOT_CLI:-}" ]]; then
@@ -790,6 +790,15 @@ should_stop_playback_on_prompt() {
   return 0
 }
 
+should_inject_rules_on_prompt() {
+  local is_antigravity="$1" input="$2" invocation_num
+  if [[ "$is_antigravity" != 1 ]]; then
+    return 0
+  fi
+  invocation_num="$(printf '%s' "$input" | jq -r 'if has("invocationNum") then (.invocationNum | tostring) else "" end' 2>/dev/null || true)"
+  [[ -z "$invocation_num" || "$invocation_num" == "0" ]]
+}
+
 cmd_hook_prompt() {
   local input session_id is_antigravity=0
   input="$(cat)"
@@ -805,7 +814,7 @@ cmd_hook_prompt() {
     stop_playback
   fi
   claim_pending "$session_id"
-  if session_enabled "$session_id"; then
+  if session_enabled "$session_id" && should_inject_rules_on_prompt "$is_antigravity" "$input"; then
     load_config
     inject_rules "${LOCALE:-$(cmd_locale_recommend)}" "$is_antigravity"
   elif [[ "$is_antigravity" == 1 ]]; then
