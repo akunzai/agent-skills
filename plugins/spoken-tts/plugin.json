@@ -1,10 +1,14 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "spoken-tts",
+  "displayName": "Spoken TTS",
   "description": "Opt-in per-conversation spoken summaries via <spoken> tags, plus a CLI to speak a named passage. Providers: edge-tts (recommended) and macOS say.",
-  "version": "1.2.9",
+  "version": "1.2.10",
   "author": {
     "name": "Charley Wu"
   },
+  "homepage": "https://github.com/akunzai/agent-skills/tree/main/plugins/spoken-tts",
+  "repository": "https://github.com/akunzai/agent-skills",
   "keywords": ["tts", "speech", "spoken", "accessibility"],
   "skills": ["./skills/spoken"]
 }
