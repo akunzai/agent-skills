@@ -6,6 +6,13 @@
         "command": "${CLAUDE_PLUGIN_ROOT:-.}/scripts/guard.sh turn",
         "timeout": 10
       }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "${CLAUDE_PLUGIN_ROOT:-.}/scripts/guard.sh final",
+        "timeout": 10
+      }
     ]
   }
 }
