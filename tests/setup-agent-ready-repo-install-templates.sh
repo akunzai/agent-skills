@@ -349,6 +349,35 @@ for interpreter in bash /bin/bash; do
     || fail "$interpreter --check on the large fixture printed unexpected output: $OUT"
 done
 
+# --- check names an always-human path that matches no file ---
+HP_DIR="$TMP_DIR/human-paths"
+mkdir -p "$HP_DIR/docs/agents" "$HP_DIR/api/src/db/Migrations" "$HP_DIR/web/src"
+git -C "$HP_DIR" init -q -b main
+touch "$HP_DIR/api/src/db/Migrations/1.sql" "$HP_DIR/web/src/settings.json" "$HP_DIR/ci.yml"
+cat > "$HP_DIR/docs/agents/pull-request.md" <<'DOC'
+## Risk tier
+
+See `docs/outside-the-list.md`.
+
+**Always-human paths** (`*` is a component):
+
+- Present: `ci.yml`, `/web/src/`, `*/src/**/Migrations/`, `settings.json`,
+  the `[tools]` pins
+- Gone: `web/src/auth`, `*/src/Billing/`, `release.yml`
+
+A change touching one is never Low.
+
+**Enforced by the forge**: `.github/CODEOWNERS` is absent.
+DOC
+STATUS=0
+OUT="$("$SCRIPT" --check "$HP_DIR" 2>&1)" || STATUS=$?
+[ "$STATUS" -ne 0 ] || fail "--check passed always-human paths that match no file: $OUT"
+GOT="$(sed -n 's/^STALEPATH .* path \(.*\), which matches no file$/\1/p' <<<"$OUT")"
+# shellcheck disable=SC2016  # not an expansion
+[ "$GOT" = 'web/src/auth
+*/src/Billing/
+release.yml' ] || fail "--check named the wrong always-human paths: $OUT"
+
 # --- argument handling ---
 if "$SCRIPT" --forge bogus "$TMP_DIR" >/dev/null 2>&1; then
   fail "an unknown forge should fail"

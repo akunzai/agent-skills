@@ -5,7 +5,8 @@ set -euo pipefail
 # installed documents for what an instruction cannot prevent: an unresolved
 # <angle placeholder>, a guarantee the current
 # templates pin that the document no longer carries, an @path file
-# reference in any docs/agents/*.md, and a glab command current glab rejects.
+# reference in any docs/agents/*.md, a glab command current glab rejects, and
+# an always-human path that matches no file.
 #
 # Copying is the point. A model asked to write a document from a template
 # regenerates it, rewording the sentences guarantees.tsv matches. Copying the
@@ -21,7 +22,8 @@ usage: install-templates.sh --forge <github|gitlab|none> [--force] [DIR]
             none writes verification.md alone (no remote)
   --force   overwrite a destination that already exists
   --check   scan installed documents for unresolved placeholders,
-            guarantees the current templates pin but the document lost, and
+            guarantees the current templates pin but the document lost,
+            always-human paths that match no file, and
             @path file references and glab flags current glab rejects
             in any docs/agents/*.md; exits non-zero when it finds any
   DIR       repository root (default: current directory)
@@ -162,6 +164,35 @@ check_glab_syntax() {
   return "$found"
 }
 
+check_human_paths() {
+  # A moved directory leaves its always-human entry matching nothing, and a
+  # change there then reads as an ordinary one. A span counts as a path when
+  # it has a slash or a dot and only path or glob characters, so `[tools]` or
+  # a bare `*` in the prose is left alone. A name without a slash matches at
+  # any depth, as in CODEOWNERS.
+  local file=$1 rel=${1#"$DIR"/} found=0 span path
+  git -C "$DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+  # shellcheck disable=SC2016  # backticks are literal, not command substitution
+  while IFS= read -r span; do
+    path="${span#/}"
+    path="${path%/}"
+    case "$path" in
+      */*) ;;
+      *.*) path="**/$path" ;;
+      *) [ "$path" != "$span" ] || continue ;;
+    esac
+    [ -n "$path" ] || continue
+    [ -z "$(git -C "$DIR" ls-files --cached --others --exclude-standard -- \
+      ":(glob)$path" ":(glob)$path/**" 2>/dev/null)" ] || continue
+    printf 'STALEPATH   %s lists always-human path %s, which matches no file\n' "$rel" "$span"
+    found=1
+  done < <(awk '
+      on && (/^#/ || /^\*\*/) { exit }
+      /^\*\*Always-human paths\*\*/ { on = 1 }
+      on' "$file" | grep -oE '`[A-Za-z0-9._*/-]+`' | tr -d '`' || true)
+  return "$found"
+}
+
 check_docs() {
   local found=0 f leftover kind
   for f in "$DEST/issue-tracker.md" "$DEST/pull-request.md" \
@@ -185,6 +216,7 @@ check_docs() {
       *) kind="$(basename "$f" .md)" ;;
     esac
     check_guarantees "$f" "$kind" || found=1
+    [ "$kind" != request ] || check_human_paths "$f" || found=1
   done
   if [ -d "$DEST" ]; then
     for f in "$DEST"/*.md; do
@@ -195,8 +227,8 @@ check_docs() {
   fi
   if [ "$found" -eq 0 ]; then
     echo "documents carry no unresolved placeholder, no @path file reference,"
-    echo "no glab flag current glab rejects, and are level with every guarantee"
-    echo "the current templates pin"
+    echo "no glab flag current glab rejects, no always-human path that matches no"
+    echo "file, and are level with every guarantee the current templates pin"
   fi
   return "$found"
 }

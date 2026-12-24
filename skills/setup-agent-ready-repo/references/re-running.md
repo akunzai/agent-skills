@@ -21,8 +21,9 @@ you write the file.
 
 [install-templates.sh](../scripts/install-templates.sh) `--check` answers
 the other half: which guarantees the current templates pin that these
-documents no longer carry, and whether any `docs/agents/*.md` still has
-an `@path` file reference.
+documents no longer carry, whether an always-human path still matches a
+file, and whether any `docs/agents/*.md` still has an `@path` file
+reference.
 
 The four are what a script can decide. Semantic drift — whether a mock
 still covers a new field — is left to review.

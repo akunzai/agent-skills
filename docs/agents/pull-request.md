@@ -25,6 +25,8 @@ are in `docs/agents/verification.md`.
 
 ## Description shape
 
+In this order; the first two go in the template's Description section:
+
 1. A plain-language opening: what changed and why, as a reviewer who did not
    write it would need it.
 2. A visual the forge renders inline, chosen by what changed:
@@ -53,9 +55,15 @@ are in `docs/agents/verification.md`.
    body already references as `![alt](./after.png)` is rewritten to point at
    the uploaded asset. Only when capture is genuinely impossible, leave a named
    placeholder comment such as `<!-- recording pending: hook firing on Stop -->`.
-3. A collapsed technical trailer holding implementation notes, how it was
-   verified, and lessons learned. A recording or screenshot stays in the
-   visual above, even when it is the verification evidence. Skip affected paths — the forge's own diff view
+3. The template's `## Risk`: the risk tier and its reason, and for some changes
+   what covers the risk (Risk section, below).
+4. The template's `## Verification`: what was verified and the result, in a few
+   lines or one table, then what was not verified and why. The commands go in
+   the trailer.
+5. After the checklist, a collapsed technical trailer holding implementation
+   notes, the commands behind the verification, and lessons learned. A
+   recording or screenshot stays in the visual above, even when it is the
+   verification evidence. Skip affected paths — the forge's own diff view
    already shows those.
 
 ## Commits
@@ -67,17 +75,20 @@ are in `docs/agents/verification.md`.
   the scope (`docs: …`). Choose this independently of the PR title.
 - `tidy-commits` cleans WIP noise before the request is opened.
 
-## Risk tier
+## Risk section
 
-Every request states its tier in one line, set by what the change
-touches, not by who wrote it, such as `Risk: Low — fixes a typo in
-docs/evals/waza.md`. With one
+### Risk tier
+
+Every request has a `## Risk` section. Its first line is the tier and the
+reason, set by what the change touches, not by who wrote it, such as
+`**Low** — fixes a typo in docs/evals/waza.md`. For most requests that line is
+the whole section. With one
 maintainer there is no second reviewer to give a higher tier a meaning.
 
 | Tier | The change touches |
 | --- | --- |
 | Low | Documentation or tests only. A `SKILL.md` description or trigger list is behaviour, never Low |
-| Medium | Any other behaviour, any always-human path, or what a plain `git revert` would not undo, which also carries Merge confidence |
+| Medium | Any other behaviour, any always-human path, or what a plain `git revert` would not undo, which also states what covers the risk |
 
 **Always-human paths**: `.github/workflows/`, `scripts/sign-skills.sh`,
 `.skillspector-baseline.yaml` (it suppresses security findings), the
@@ -91,13 +102,14 @@ tier names the risk; it does not add a required approval.
 An agent's or bot's approval never counts as a person's. On a request an
 agent wrote, the person who directed the agent is its accountable author.
 
-## Merge confidence
+### What covers the risk
 
-Add this section only when a plain `git revert` would not undo the change or
-an external consumer is affected; otherwise omit it. A known risk is
-mergeable when evidence and a mitigation cover it:
+Only when a plain `git revert` would not undo the change or an external
+consumer is affected, add these three points under the tier line, not in a
+section of their own. A known risk is mergeable when evidence and a
+mitigation cover it:
 
-- **Risk**: what could go wrong and who notices — which users, consumers, or
+- **Impact**: what could go wrong and who notices — which users, consumers, or
   downstream systems — and how soon.
 - **Evidence**: the tests, CI jobs, smoke output, or staging check that
   exercise the risky path. Confirm a CI job actually ran on this change; a
