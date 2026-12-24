@@ -72,8 +72,9 @@ template's own sentences alone: `--check` matches their wording.
 `--check` scans the installed documents for a placeholder nobody
 replaced, for any guarantee in
 [guarantees.tsv](assets/guarantees.tsv) the document no longer
-carries, for `@path` file references in any `docs/agents/*.md`, and for
-glab flags current glab rejects. An `issue-tracker.md` that
+carries, for an always-human path that matches no file, for `@path` file
+references in any `docs/agents/*.md`, and for glab flags current glab
+rejects. An `issue-tracker.md` that
 `setup-matt-pocock-skills` wrote for GitLab, which the install keeps
 because the file exists, carries two: `glab mr list -O json` (that command
 takes `-F json`) and bare `glab mr note` (use `glab mr note create`). Run
