@@ -286,6 +286,7 @@ Install @types/node.
 Contact user@example.com.
 uses: actions/checkout@v4
 copilot plugin install foo@akunzai-agent-skills
+glab api projects/:id/uploads --method POST --form "file=@after.png"
 See `src/widget.ts`.
 DOC
 OUT="$("$SCRIPT" --check "$SAFE_AT" 2>&1)" \
