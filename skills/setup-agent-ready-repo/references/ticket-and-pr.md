@@ -88,6 +88,10 @@ Issues and requests share one shape, top to bottom:
    `<details><summary>` so it does not push the human summary below the
    fold.
 
+A request adds two visible sections between the visual and the trailer:
+**Risk**, then **Verification**. Both are what a reviewer decides on, so
+neither goes into the trailer; the commands behind the verification do.
+
 ## Two kinds of issue
 
 The shape above serves a **report or request**: a human reads it and
