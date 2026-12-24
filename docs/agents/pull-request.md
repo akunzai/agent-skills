@@ -22,13 +22,17 @@ are in `docs/agents/verification.md`.
   there is no tracked issue, drop the section — never leave an unlinked
   `Closes #` or empty issue marker.
 - **Do not open a request, draft included, without the developer asking.**
+- A request built on another one that has not merged yet targets that
+  request's branch, says in its opening which request merges first, and is
+  retargeted to the default branch once that one merges.
 
 ## Description shape
 
-In this order; the first two go in the template's Description section:
+In this order, so a reviewer finds each part in the same place; the first two
+go in the template's Description section:
 
-1. A plain-language opening: what changed and why, as a reviewer who did not
-   write it would need it.
+1. A plain-language opening, without a heading: what changed and why, as a reviewer who did
+   not write it would need it.
 2. A visual the forge renders inline, chosen by what changed:
 
    | Change | Visual |
@@ -39,6 +43,7 @@ In this order; the first two go in the template's Description section:
    | Appearance | Before/after screenshots |
    | Multi-step interaction | Short recording |
    | Shell script or skill prose only | None; test output instead |
+   | Build, packaging or dependencies | None; a before/after inventory of the built output instead |
 
    Pair before and after. At most one diagram unless it is such a pair.
 
@@ -53,7 +58,8 @@ In this order; the first two go in the template's Description section:
    `gh pr create --attach './after.png#After'`, and the same flag on
    `gh pr edit|comment`. Alt text follows the path after `#`, and a path the
    body already references as `![alt](./after.png)` is rewritten to point at
-   the uploaded asset. Only when capture is genuinely impossible, leave a named
+   the uploaded asset. After opening the request, read the description back and check that no
+   local path is left. Only when capture is genuinely impossible, leave a named
    placeholder comment such as `<!-- recording pending: hook firing on Stop -->`.
 3. The template's `## Risk`: the risk tier and its reason, and for some changes
    what covers the risk (Risk section, below).
@@ -167,5 +173,5 @@ Nothing unverified enters review. Two orders satisfy that:
   the commit SHA, then mark it ready. A run the workflow skipped for a missing
   key is not a pass; say so.
 
-State in the description which paths were verified and which were not, with the
-reason.
+The description's `## Verification` section states which paths were verified
+and which were not, with the reason.
