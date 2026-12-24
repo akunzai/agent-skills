@@ -94,9 +94,10 @@ check_guarantees() {
 
 # An @ file reference is '@' plus a repo-relative path. Copilot CLI and
 # Claude Code expand those when the document is read. @me, @user, npm
-# scopes (@types/node), emails (user@host), and owner/action@vN are not
-# paths: emails and action pins have an alnum before '@', and a scope
-# has a slash but no file extension and no matching path in the repo.
+# scopes (@types/node), emails (user@host), owner/action@vN, and the
+# field=@file upload of curl or glab are not paths: emails and action pins
+# have an alnum before '@', an upload has '=', and a scope has a slash but
+# no file extension and no matching path in the repo.
 is_at_file_ref() {
   local path=$1 last rel
   path="${path%.}"
@@ -137,7 +138,7 @@ check_at_path_refs() {
       printf 'ATPATH      %s:%s @%s\n' "$rel" "$lineno" "$path"
       found=1
     fi
-  done < <(sed 's/^/ /' "$file" | grep -noE '[^A-Za-z0-9]@[A-Za-z0-9._/-]+' || true)
+  done < <(sed 's/^/ /' "$file" | grep -noE '[^A-Za-z0-9=]@[A-Za-z0-9._/-]+' || true)
   return "$found"
 }
 
