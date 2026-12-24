@@ -125,16 +125,24 @@ compares rather than infers.
   CLI or TUI is normally captured exactly that way. Assert on the frame,
   a marker, or fixture data rather than on whatever the tool happened to
   be showing.
-- **Attach the file from the CLI.** Both forges upload local media and
-  embed it in the body through a repeatable `--attach` flag:
-  `gh pr create --attach './after.png#Tree after'`, and the same flag on
-  `gh pr edit|comment` and `gh issue create|edit|comment`;
-  `glab mr create --attach ./after.png` on GitLab, where the flag is
-  still marked experimental. Alt text follows the path after `#`. A path
-  the body already references as `![alt](./after.png)` is rewritten in
-  place to point at the uploaded asset. `gh`'s flag does not cover
-  GitHub Enterprise Server, and it needs push access to the repository,
-  so a fork-based contributor still falls back to the placeholder below. Confirm it against the installed binary's
+- **Attach the file from the CLI.** Both forges upload local media
+  through a repeatable `--attach` flag, but place it differently.
+  - `gh pr create --attach './after.png#Tree after'`, and the same flag on
+    `gh pr edit|comment` and `gh issue create|edit|comment`: alt text
+    follows the path after `#`, and a path the body already references as
+    `![alt](./after.png)` is rewritten in place to point at the uploaded
+    asset. The flag does not cover GitHub Enterprise Server, and it needs
+    push access to the repository, so a fork-based contributor still falls
+    back to the placeholder below.
+  - `glab mr create --attach ./after.png`, still marked experimental, only
+    appends the file to the end of the body, with the file name as alt
+    text. A local path in the body is left as is and renders as a broken
+    image. For a before/after table, upload first with
+    `glab api projects/:id/uploads --method POST --form "file=@after.png"`
+    and write the returned `url` into the body.
+
+  Read the published body back and check that no local path is left.
+  Confirm the flags against the installed binary's
   `--help` rather than from memory: it is recent, and an agent that
   assumes attachment is impossible falls back to a placeholder for a
   visual it could have uploaded.

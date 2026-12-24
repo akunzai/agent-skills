@@ -85,7 +85,7 @@ current-state part of a feature request ("there is no X today").
    the description editor cannot render, such as a link to an external
    artifact or a raw HTML or SVG file. Upload it with the repeatable `--attach` flag
    (`<gh issue create --attach './bug.png#The error state' | glab issue create --attach ./bug.png>`);
-   alt text follows the path after `#`. Only when capture is genuinely
+   `<alt text follows the path after # | glab appends it to the end of the body>`. Only when capture is genuinely
    impossible, leave `<!-- screenshot pending: <what it should show> -->`
    rather than omitting it silently.
 3. Close with a collapsed technical section, so it does not push the

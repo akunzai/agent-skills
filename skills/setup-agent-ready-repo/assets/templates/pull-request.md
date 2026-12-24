@@ -61,11 +61,11 @@ In this order, so a reviewer finds each part in the same place:
    opens a rhombus node and fails the parse — and break lines with `<br/>`,
    not `\n`, which is not a line break inside a quoted label.
 
-   Upload the file with the repeatable `--attach` flag —
-   `<gh pr create --attach './after.png#After' | glab mr create --attach ./after.png>`.
-   Alt text follows the path after `#`, and a path the body already
-   references as `![alt](./after.png)` is rewritten to point at the
-   uploaded asset. Only when capture is genuinely impossible, leave a
+   Upload the file with
+   `<gh pr create --attach './after.png#After' | glab api projects/:id/uploads --method POST --form "file=@after.png">`.
+   `<gh rewrites ![alt](./after.png) in the body to the uploaded asset | Write the returned url into the body; glab mr create --attach only appends to its end>`.
+   After opening the request, read the description back and check that no
+   local path is left. Only when capture is genuinely impossible, leave a
    named placeholder comment.
 3. `## Risk`: the risk tier and its reason, and for some changes what covers
    the risk (Risk section, below).
