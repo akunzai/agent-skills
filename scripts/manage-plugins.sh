@@ -202,11 +202,13 @@ EOF
 
   if command -v reg.exe >/dev/null 2>&1; then
     local prog_id="" open_cmd=""
+    # reg.exe fails when the key is missing; that is a case to warn about, not
+    # a reason for set -e to abort setup.
     prog_id="$(MSYS_NO_PATHCONV=1 reg.exe query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.sh\UserChoice" /v ProgId 2>/dev/null \
-      | awk '/ProgId/{print $NF}' | tr -d '\r')"
+      | awk '/ProgId/{print $NF}' | tr -d '\r' || true)"
     if [[ -n "$prog_id" ]]; then
       open_cmd="$(MSYS_NO_PATHCONV=1 reg.exe query "HKCR\\${prog_id}\\shell\\open\\command" 2>/dev/null \
-        | tr -d '\r' | grep -i 'REG_')"
+        | tr -d '\r' | grep -i 'REG_' || true)"
     fi
 
     if [[ -z "$prog_id" || -z "$open_cmd" ]]; then
