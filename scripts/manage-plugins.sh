@@ -167,6 +167,21 @@ is_windows() {
   esac
 }
 
+# The fix has to go through the Windows UI: UserChoice carries a hash that only
+# the system writes, so an association changed with ftype or a registry edit is
+# rejected and the "open with" dialog keeps coming back.
+print_sh_association_fix() {
+  cat >&2 <<'EOF'
+  To fix it, use the Windows UI (ftype and registry edits fail the hash check):
+    1. Right-click any .sh file > Open with > Choose another app.
+    2. Browse to bin\bash.exe in the Git for Windows folder, usually
+       C:\Program Files\Git\bin\bash.exe (not git-bash.exe one level up).
+    3. Choose to always use this app for .sh files.
+  About file associations:
+  https://learn.microsoft.com/windows/win32/shell/fa-file-types
+EOF
+}
+
 check_windows_environment() {
   is_windows || return 0
 
@@ -216,16 +231,14 @@ EOF
 WARNING: Windows file association for .sh scripts is not configured.
   CLI agents invoking .sh hooks via file activation may trigger infinite
   'How do you want to open this file?' dialogs (UserChoice hash protection).
-  Set the default application for .sh files to Git Bash (bin/bash.exe).
-  Reference: https://github.com/akunzai/Notes/pull/87
 EOF
+      print_sh_association_fix
     elif [[ "$open_cmd" =~ git-bash\.exe ]]; then
       cat >&2 <<'EOF'
 WARNING: Windows .sh file association is currently set to git-bash.exe (GUI MinTTY).
   This causes rapid terminal window flashing and lost stdio when hooks fire.
-  Change .sh file association to console bin/bash.exe instead.
-  Reference: https://github.com/akunzai/Notes/pull/87
 EOF
+      print_sh_association_fix
     fi
   fi
 }
