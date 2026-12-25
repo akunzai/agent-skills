@@ -555,4 +555,36 @@ AGENT_SKILLS_OS="windows" PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
 grep -qx 'plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/spoken-tts' "$agy_log" \
   || fail "Windows Antigravity setup --plugin all should still install spoken-tts"
 
+# A missing or GUI .sh association warns with the fix spelled out inline.
+reg_bin="$tmp_dir/reg-bin"
+mkdir -p "$reg_bin"
+cat >"$reg_bin/reg.exe" <<'STUB'
+#!/usr/bin/env bash
+[[ -n "${REG_OPEN_CMD:-}" ]] || exit 1
+case "$2" in
+  *UserChoice) printf '    ProgId    REG_SZ    sh_auto_file\r\n' ;;
+  *) printf '    (Default)    REG_SZ    %s\r\n' "$REG_OPEN_CMD" ;;
+esac
+STUB
+chmod +x "$reg_bin/reg.exe"
+
+windows_setup_output() {
+  AGENT_SKILLS_OS="windows" REG_OPEN_CMD="$1" \
+    PATH="$reg_bin:$stub_bin:/usr/bin:/bin" HOME="$fake_home" CLAUDE_LOG="$claude_log" \
+    bash "$SCRIPT" --runtime claude --plugin spoken-tts --yes 2>&1
+}
+
+association_fix='C:\Program Files\Git\bin\bash.exe (not git-bash.exe'
+win_out=$(windows_setup_output "") || fail "setup failed without a .sh association"
+[[ "$win_out" == *"association for .sh scripts is not configured"*"$association_fix"* ]] \
+  || fail "missing .sh association warning lacked the fix: $win_out"
+win_out=$(windows_setup_output '"C:\Program Files\Git\git-bash.exe" "%1"') \
+  || fail "setup failed with a git-bash.exe association"
+[[ "$win_out" == *"currently set to git-bash.exe"*"$association_fix"* ]] \
+  || fail "git-bash.exe association warning lacked the fix: $win_out"
+win_out=$(windows_setup_output '"C:\Program Files\Git\bin\bash.exe" "%1"') \
+  || fail "setup failed with a bin/bash.exe association"
+[[ "$win_out" != *"$association_fix"* ]] \
+  || fail "a correct .sh association should not warn: $win_out"
+
 echo "plugin setup checks passed"
