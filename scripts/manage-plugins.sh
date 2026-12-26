@@ -297,25 +297,53 @@ antigravity_list_plugins() { agy plugin list --json 2>/dev/null || echo '[]'; }
 antigravity_load_status() { antigravity_installed_output="$(antigravity_list_plugins)"; }
 antigravity_is_installed() {
   local name="${1%@*}"
+  if [[ "$name" == "cheap-dev-workers" ]]; then
+    local agent
+    for agent in repo-explorer.md evidence-collector.md log-summarizer.md; do
+      [[ -f "$HOME/.gemini/config/agents/$agent" ]] && return 0
+    done
+    return 1
+  fi
   jq -e --arg name "$name" 'any(.[]; .name == $name)' \
     <<<"$antigravity_installed_output" >/dev/null 2>&1
 }
 antigravity_marketplace_registered() { true; }
 antigravity_supports_plugin() {
   local source_path="$2"
-  [[ -f "$repo_root/${source_path#./}/plugin.json" ]]
+  [[ -f "$repo_root/${source_path#./}/plugin.json" || -d "$repo_root/${source_path#./}/antigravity-agents" ]]
 }
 antigravity_add_marketplace() { :; }
 antigravity_refresh_marketplace() { :; }
-antigravity_install_plugin() { agy plugin install "$(antigravity_target "$1")"; }
+antigravity_install_plugin() {
+  local name="${1%@*}"
+  if [[ "$name" == "cheap-dev-workers" ]]; then
+    echo "  syncing cheap-dev-workers Antigravity personal agents..."
+    bash "$repo_root/plugins/cheap-dev-workers/scripts/install-antigravity-agents.sh"
+    return
+  fi
+  agy plugin install "$(antigravity_target "$1")"
+}
 antigravity_upgrade_notice() { :; }
 antigravity_upgrade_summary() { :; }
 antigravity_upgrade_plugin() {
   local name="${1%@*}"
+  if [[ "$name" == "cheap-dev-workers" ]]; then
+    echo "  syncing cheap-dev-workers Antigravity personal agents..."
+    bash "$repo_root/plugins/cheap-dev-workers/scripts/install-antigravity-agents.sh"
+    return
+  fi
   echo "  upgrading $name"
   agy plugin install "$(antigravity_target "$1")"
 }
-antigravity_uninstall_plugin() { agy plugin uninstall "${1%@*}"; }
+antigravity_uninstall_plugin() {
+  local name="${1%@*}"
+  if [[ "$name" == "cheap-dev-workers" ]]; then
+    echo "  removing cheap-dev-workers Antigravity personal agents..."
+    bash "$repo_root/plugins/cheap-dev-workers/scripts/uninstall-antigravity-agents.sh"
+    return
+  fi
+  agy plugin uninstall "$name"
+}
 claude_list_plugins() { claude plugin list --json 2>/dev/null || echo '[]'; }
 claude_list_marketplaces() { claude plugin marketplace list --json 2>/dev/null || echo '[]'; }
 claude_load_status() {
@@ -610,6 +638,10 @@ for name in ${selected_plugins[@]+"${selected_plugins[@]}"}; do
           # Personal agents may be stale even when the plugin is installed.
           echo "  syncing cheap-dev-workers Codex personal agents..."
           bash "$repo_root/plugins/cheap-dev-workers/scripts/install-codex-agents.sh"
+        elif [[ "$runtime" == "antigravity" && "$name" == "cheap-dev-workers" ]]; then
+          # Personal agents may be stale even when already present.
+          echo "  syncing cheap-dev-workers Antigravity personal agents..."
+          bash "$repo_root/plugins/cheap-dev-workers/scripts/install-antigravity-agents.sh"
         fi
       else
         target_plugins+=("$name")

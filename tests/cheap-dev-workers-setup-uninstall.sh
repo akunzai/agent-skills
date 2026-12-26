@@ -148,4 +148,50 @@ done
 HOME="$fake_home" bash "$REMOVE_SCRIPT" >/dev/null \
   || fail "remove helper must succeed even when nothing is installed"
 
+# --- Antigravity personal agents install/upgrade/uninstall ---
+AGY_INSTALL_SCRIPT="$PLUGIN_DIR/scripts/install-antigravity-agents.sh"
+AGY_REMOVE_SCRIPT="$PLUGIN_DIR/scripts/uninstall-antigravity-agents.sh"
+agy_dest="$fake_home/.gemini/config/agents"
+
+if HOME="$fake_home" bash "$AGY_INSTALL_SCRIPT" --dest "$agy_dest" >/dev/null 2>&1; then
+  fail "Antigravity install helper should reject unknown flags"
+fi
+[ ! -d "$agy_dest" ] || fail "Antigravity install helper must not create $agy_dest on unknown argument"
+
+mkdir -p "$agy_dest"
+printf 'user-owned\n' >"$agy_dest/log-summarizer.md"
+if HOME="$fake_home" bash "$AGY_INSTALL_SCRIPT" >/dev/null 2>&1; then
+  fail "Antigravity install helper should refuse a conflicting personal agent"
+fi
+grep -q 'user-owned' "$agy_dest/log-summarizer.md" \
+  || fail "Antigravity install helper overwrote a conflicting agent"
+[[ ! -e "$agy_dest/repo-explorer.md" ]] \
+  || fail "Antigravity install helper partially installed before conflict"
+rm "$agy_dest/log-summarizer.md"
+
+HOME="$fake_home" bash "$AGY_INSTALL_SCRIPT" >/dev/null
+for name in repo-explorer.md evidence-collector.md log-summarizer.md; do
+  [ -f "$agy_dest/$name" ] || fail "Antigravity install helper did not install $name"
+  diff -q "$PLUGIN_DIR/antigravity-agents/$name" "$agy_dest/$name" >/dev/null \
+    || fail "$agy_dest/$name differs from the plugin source $name"
+  digest="$(shasum -a 256 "$PLUGIN_DIR/antigravity-agents/$name" | cut -d' ' -f1)"
+  grep -Fqx "$name $digest" "$PLUGIN_DIR/scripts/released-antigravity-agents.sha256" \
+    || fail "record the release fingerprint for Antigravity $name before shipping it"
+done
+
+printf '\n# local change\n' >>"$agy_dest/log-summarizer.md"
+if HOME="$fake_home" bash "$AGY_REMOVE_SCRIPT" >/dev/null 2>&1; then
+  fail "Antigravity remove helper should refuse a modified installed agent"
+fi
+[[ -f "$agy_dest/log-summarizer.md" ]] || fail "Antigravity remove helper removed a modified agent"
+[[ -f "$agy_dest/repo-explorer.md" ]] || fail "Antigravity remove helper partially removed before conflict"
+cp "$PLUGIN_DIR/antigravity-agents/log-summarizer.md" "$agy_dest/log-summarizer.md"
+
+HOME="$fake_home" bash "$AGY_REMOVE_SCRIPT" >/dev/null
+for name in repo-explorer.md evidence-collector.md log-summarizer.md; do
+  [ ! -f "$agy_dest/$name" ] || fail "Antigravity remove helper left $agy_dest/$name behind"
+done
+HOME="$fake_home" bash "$AGY_REMOVE_SCRIPT" >/dev/null \
+  || fail "Antigravity remove helper must succeed when nothing is installed"
+
 echo "cheap-dev-workers setup/uninstall checks passed"

@@ -436,19 +436,31 @@ esac
 STUB
 chmod +x "$agy_bin/agy"
 
-# Incompatible plugin (cheap-dev-workers lacks root plugin.json) is rejected.
-set +e
-agy_bad_out=$(PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+# cheap-dev-workers installs personal agents into ~/.gemini/config/agents/
+# without calling `agy plugin install`, and uninstalls them cleanly.
+: >"$agy_log"
+PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
   XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
   XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" \
-  bash "$SCRIPT" --runtime antigravity --plugin cheap-dev-workers --yes 2>&1)
-agy_bad_status=$?
-set -e
-[ "$agy_bad_status" -ne 0 ] || fail "antigravity setup should reject cheap-dev-workers"
-case "$agy_bad_out" in
-  *"unknown or incompatible plugin 'cheap-dev-workers' for antigravity"*) ;;
-  *) fail "antigravity rejection lacked expected message: $agy_bad_out" ;;
-esac
+  bash "$SCRIPT" --runtime antigravity --plugin cheap-dev-workers --yes >/dev/null \
+  || fail "antigravity setup failed for cheap-dev-workers"
+if grep -q 'plugin install' "$agy_log"; then
+  fail "antigravity setup should not call agy plugin install for cheap-dev-workers: $(cat "$agy_log")"
+fi
+for name in repo-explorer.md evidence-collector.md log-summarizer.md; do
+  diff -q "$ROOT_DIR/plugins/cheap-dev-workers/antigravity-agents/$name" \
+    "$agy_home/.gemini/config/agents/$name" >/dev/null \
+    || fail "antigravity setup did not install $name"
+done
+PATH="$agy_bin:/usr/bin:/bin" HOME="$agy_home" \
+  XDG_CONFIG_HOME="$agy_home/.config" XDG_STATE_HOME="$agy_home/.local/state" \
+  XDG_DATA_HOME="$agy_home/.local/share" AGY_LOG="$agy_log" \
+  bash "$ROOT_DIR/scripts/uninstall.sh" --runtime antigravity --plugin cheap-dev-workers --yes >/dev/null \
+  || fail "antigravity uninstall failed for cheap-dev-workers"
+for name in repo-explorer.md evidence-collector.md log-summarizer.md; do
+  [ ! -e "$agy_home/.gemini/config/agents/$name" ] \
+    || fail "antigravity uninstall left $name behind"
+done
 
 # Interactive selection detects agy, displays Antigravity CLI, skips existing
 # spoken-tts, installs codexbar-quota-handoff remotely, and writes CodexBar XDG rule.
@@ -462,8 +474,11 @@ case "$agy_interactive_out" in
   *) fail "interactive setup did not list Antigravity CLI: $agy_interactive_out" ;;
 esac
 case "$agy_interactive_out" in
-  *"cheap-dev-workers"*) fail "Antigravity plugin list should exclude cheap-dev-workers: $agy_interactive_out" ;;
+  *"cheap-dev-workers"*) ;;
+  *) fail "Antigravity plugin list should include cheap-dev-workers: $agy_interactive_out" ;;
 esac
+[ -f "$agy_home/.gemini/config/agents/repo-explorer.md" ] \
+  || fail "interactive Antigravity setup did not install cheap-dev-workers personal agents"
 grep -qx 'plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/codexbar-quota-handoff' "$agy_log" \
   || fail "interactive Antigravity setup did not install codexbar-quota-handoff remotely"
 if grep -q 'spoken-tts' "$agy_log"; then

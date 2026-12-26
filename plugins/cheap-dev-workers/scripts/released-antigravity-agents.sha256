@@ -1,0 +1,6 @@
+# SHA-256 of Antigravity agent definitions shipped on main.
+# Before changing antigravity-agents/, retain its current digest here so the
+# next release can upgrade that version without Git metadata or network access.
+repo-explorer.md 21bea6db18396e6131a7d6172cbed87e9584e0fa4ea51f106cfc9d12a5de7a24
+evidence-collector.md 1ba8031c68da5581ef81486ff5d91ef59f1f80a923432f747d40dbf85a06f793
+log-summarizer.md 590dd12dcdcaf142dbbdc93d4750e7bc91fba405778c0403097944b0906d72c0

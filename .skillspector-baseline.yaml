@@ -57,6 +57,20 @@ rules:
       instructions.
 
   # --- plugins/cheap-dev-workers ---
+  # No message glob for AS1: SkillSpector 2.14.0 emits message=null for these
+  # ~/.gemini/config/agents references.
+  - id: "AS1"
+    path: "AGENTS.md"
+    reason: "Documents the Antigravity CLI personal-agent installation directory (~/.gemini/config/agents/); prose only."
+  - id: "AS1"
+    path: "README.md"
+    reason: "Documents the Antigravity CLI personal-agent installation directory (~/.gemini/config/agents/); prose only."
+  - id: "AS1"
+    path: "scripts/install-antigravity-agents.sh"
+    reason: "Installs this plugin's rendered Antigravity worker definitions into ~/.gemini/config/agents/ with SHA-256 conflict refusal before writing."
+  - id: "AS1"
+    path: "scripts/uninstall-antigravity-agents.sh"
+    reason: "Removes only byte-identical Antigravity worker definitions installed by this plugin from ~/.gemini/config/agents/."
   - id: "RA2"
     path: "scripts/install-codex-agents.sh"
     message: "*write modified or unknown agent*"

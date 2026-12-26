@@ -61,7 +61,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 SANDBOX="$TMP_DIR/cheap-dev-workers"
 mkdir -p "$SANDBOX"
 cp -R "$PLUGIN_DIR/roles" "$PLUGIN_DIR/scripts" "$PLUGIN_DIR/agents" \
-  "$PLUGIN_DIR/codex-agents" "$SANDBOX/"
+  "$PLUGIN_DIR/antigravity-agents" "$PLUGIN_DIR/codex-agents" "$SANDBOX/"
 COPY="$SANDBOX/scripts/render-roles.sh"
 
 "$COPY" --check >/dev/null || fail "the copied tree should render identically"

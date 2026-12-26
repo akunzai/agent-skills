@@ -19,13 +19,17 @@ ROLES=(repo-explorer evidence-collector log-summarizer)
 
 for role in "${ROLES[@]}"; do
   md="$PLUGIN_DIR/agents/$role.md"
+  agy="$PLUGIN_DIR/antigravity-agents/$role.md"
   toml="$PLUGIN_DIR/codex-agents/$role.toml"
   [ -f "$md" ] || fail "$role is missing its Claude definition"
+  [ -f "$agy" ] || fail "$role is missing its Antigravity definition"
   [ -f "$toml" ] || fail "$role is missing its Codex definition"
 
-  # --- both runtimes leave model and effort selection to the caller ---
+  # --- all runtimes leave model and effort selection to the caller ---
   ! grep -q '^model:' "$md" || fail "$role Claude model must remain runtime-selected"
   ! grep -q '^effort:' "$md" || fail "$role Claude effort must remain inherited"
+  ! grep -q '^model:' "$agy" || fail "$role Antigravity model must remain runtime-selected"
+  ! grep -q '^effort:' "$agy" || fail "$role Antigravity effort must remain inherited"
   ! grep -q '^model = ' "$toml" || fail "$role Codex model must remain runtime-selected"
   ! grep -q '^model_reasoning_effort = ' "$toml" \
     || fail "$role Codex reasoning effort must remain runtime-selected"
@@ -35,8 +39,18 @@ for role in "${ROLES[@]}"; do
     || fail "$role Claude description lacks dynamic cost routing"
   grep -qi 'prefer this over a general-purpose agent' < <(tr -s '[:space:]' ' ' < "$md") \
     || fail "$role Claude description lacks the generic-agent routing preference"
+  grep -qi 'cheapest.*capable' < <(tr -s '[:space:]' ' ' < "$agy") \
+    || fail "$role Antigravity description lacks dynamic cost routing"
+  grep -qi 'prefer this over a general-purpose agent' < <(tr -s '[:space:]' ' ' < "$agy") \
+    || fail "$role Antigravity description lacks the generic-agent routing preference"
   grep -qi 'prefer over a generic worker' < <(tr -s '[:space:]' ' ' < "$toml") \
     || fail "$role Codex description lacks the generic-agent routing preference"
+
+  # --- Antigravity roles are subagent-only leaf workers ---
+  grep -q '^subagent: true$' "$agy" || fail "$role Antigravity must set subagent: true"
+  grep -q '^mainAgent: false$' "$agy" || fail "$role Antigravity must set mainAgent: false"
+  ! grep -q '^permissionMode:' "$agy" || fail "$role Antigravity must not carry permissionMode"
+  ! grep -q 'invoke_subagent' "$agy" || fail "$role Antigravity must remain a leaf role"
 
   # --- Claude plugin subagents cannot nest, so no role may claim otherwise ---
   ! grep -q '^tools:.*Agent' "$md" || fail "$role claims unsupported Claude nesting"
@@ -48,19 +62,27 @@ for role in "${ROLES[@]}"; do
     || fail "$toml is missing a developer_instructions block"
 done
 
-# --- one capability, two native permission fields; they must not diverge ---
+# --- one capability, three native permission fields; they must not diverge ---
 expect_permissions() {
-  local role="$1" tools="$2" sandbox="$3"
+  local role="$1" tools="$2" sandbox="$3" agy_tools="$4"
   grep -q "^tools: $tools\$" "$PLUGIN_DIR/agents/$role.md" \
     || fail "$role Claude tools must be exactly '$tools'"
   grep -q "^sandbox_mode = \"$sandbox\"\$" "$PLUGIN_DIR/codex-agents/$role.toml" \
     || fail "$role Codex sandbox_mode must be exactly '$sandbox'"
   ! grep -q '^permissionMode:' "$PLUGIN_DIR/agents/$role.md" \
     || fail "$role must not carry permissionMode"
+  local actual_agy_tools
+  actual_agy_tools="$(awk '
+    /^tools:$/ { in_tools = 1; next }
+    in_tools && /^  - / { print substr($0, 5); next }
+    in_tools { exit }
+  ' "$PLUGIN_DIR/antigravity-agents/$role.md" | paste -sd, -)"
+  [ "$actual_agy_tools" = "$agy_tools" ] \
+    || fail "$role Antigravity tools must be '$agy_tools', got '$actual_agy_tools'"
 }
-expect_permissions repo-explorer 'Read, Grep, Glob' read-only
-expect_permissions log-summarizer 'Read' read-only
-expect_permissions evidence-collector 'Bash, Read' workspace-write
+expect_permissions repo-explorer 'Read, Grep, Glob' read-only 'read_file,run_command'
+expect_permissions log-summarizer 'Read' read-only 'read_file'
+expect_permissions evidence-collector 'Bash, Read' workspace-write 'run_command,read_file'
 
 # --- the routing layer these roles plug into is documented, not inferred ---
 grep -q 'cheap-dev-workers:<role>' "$PLUGIN_DIR/AGENTS.md" \

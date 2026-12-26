@@ -9,6 +9,7 @@ PLUGIN_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROLES_DIR="$PLUGIN_ROOT/roles"
 SHARED="$ROLES_DIR/shared.role"
 MD_DIR="$PLUGIN_ROOT/agents"
+AGY_DIR="$PLUGIN_ROOT/antigravity-agents"
 TOML_DIR="$PLUGIN_ROOT/codex-agents"
 ROLES=(evidence-collector log-summarizer repo-explorer)
 
@@ -16,7 +17,7 @@ usage() {
   cat <<'EOF'
 Usage: render-roles.sh --check | --write
 
-Project roles/*.role onto agents/*.md and codex-agents/*.toml.
+Project roles/*.role onto agents/*.md, antigravity-agents/*.md, and codex-agents/*.toml.
 
   --check     Render into a temporary directory and compare with the committed
               artifacts. Writes nothing. Exit 1 when they differ.
@@ -80,8 +81,8 @@ trap 'rm -rf "$work"' EXIT
 
 for role in "${ROLES[@]}"; do
   awk -v sharedfile="$SHARED" -v role="$role" \
-    -v outmd="$work/$role.md" -v outtoml="$work/$role.toml" \
-    -v outuses="$work/$role.uses" \
+    -v outmd="$work/$role.md" -v outagy="$work/$role.agy.md" \
+    -v outtoml="$work/$role.toml" -v outuses="$work/$role.uses" \
     -f "$PLUGIN_ROOT/scripts/render-roles.awk" \
     "$SHARED" "$ROLES_DIR/$role.role"
 done
@@ -98,6 +99,10 @@ case "$mode" in
         echo "drift: agents/$role.md differs from roles/$role.role" >&2
         status=1
       fi
+      if ! cmp -s "$work/$role.agy.md" "$AGY_DIR/$role.md"; then
+        echo "drift: antigravity-agents/$role.md differs from roles/$role.role" >&2
+        status=1
+      fi
       if ! cmp -s "$work/$role.toml" "$TOML_DIR/$role.toml"; then
         echo "drift: codex-agents/$role.toml differs from roles/$role.role" >&2
         status=1
@@ -109,8 +114,10 @@ case "$mode" in
     ;;
   write)
     # Everything above validated; only now does anything move into place.
+    mkdir -p "$AGY_DIR"
     for role in "${ROLES[@]}"; do
       for pair in "$MD_DIR/$role.md:$work/$role.md" \
+        "$AGY_DIR/$role.md:$work/$role.agy.md" \
         "$TOML_DIR/$role.toml:$work/$role.toml"; do
         target="${pair%%:*}"
         rendered="${pair#*:}"
@@ -120,7 +127,7 @@ case "$mode" in
         mv "$temporary" "$target"
       done
     done
-    echo "render-roles: wrote $(( ${#ROLES[@]} * 2 )) artifacts from roles/"
+    echo "render-roles: wrote $(( ${#ROLES[@]} * 3 )) artifacts from roles/"
     ;;
 esac
 

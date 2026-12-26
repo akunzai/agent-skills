@@ -14,12 +14,12 @@ primary session without delegating judgment or Git mutation:
 Tests, builds, and lint run in the primary, which needs their full output to
 act on a failure. The former `check-runner` role is retired for that reason.
 
-Claude, Codex, and Copilot leave model and reasoning effort unset. Callers ask
-runtimes that support per-dispatch selection for the cheapest available model
-capable of the bounded task and the lowest sufficient effort, starting routine
-work at `low`; otherwise the worker inherits the runtime's parent or configured
-defaults. Environment, organization, and runtime policies can override that
-request, and the plugin does not bypass them.
+Claude, Codex, Copilot, and Antigravity CLI leave model and reasoning effort
+unset. Callers ask runtimes that support per-dispatch selection for the
+cheapest available model capable of the bounded task and the lowest sufficient
+effort, starting routine work at `low`; otherwise the worker inherits the
+runtime's parent or configured defaults. Environment, organization, and runtime
+policies can override that request, and the plugin does not bypass them.
 
 When these named profiles are unavailable, current caller skills may try one
 generic subagent with a compact copy of the role's task and permission boundary.
@@ -39,13 +39,16 @@ From the repository root, run the shared lifecycle manager:
 bash scripts/setup.sh --plugin cheap-dev-workers
 ```
 
-The interactive setup detects Claude Code, Codex CLI, and GitHub Copilot CLI,
-then shows whether the plugin is already installed. Copilot reads the shared
-`.claude-plugin` manifests and never touches Codex personal agents. Selecting
-Codex also installs the personal agent definitions under
-`~/.codex/agents/`. Re-running setup for an already-installed Codex plugin
-still syncs these definitions and cleans up unmodified retired agents without
-reinstalling the plugin.
+The interactive setup detects Antigravity CLI, Claude Code, Codex CLI, and
+GitHub Copilot CLI, then shows whether the plugin is already installed. Copilot
+reads the shared `.claude-plugin` manifests and never touches Codex or
+Antigravity personal agents. Selecting Codex installs the personal agent
+definitions under `~/.codex/agents/`. Selecting Antigravity CLI installs the
+personal agent definitions under `~/.gemini/config/agents/` (with
+`subagent: true` and `mainAgent: false`, because `agy plugin install` conflicts
+with Claude Code's `agents/*.md` format). Re-running setup for an
+already-installed Codex or Antigravity setup still syncs these definitions
+without reinstalling the plugin; Codex also cleans up unmodified retired agents.
 
 Start a new session after installation.
 
