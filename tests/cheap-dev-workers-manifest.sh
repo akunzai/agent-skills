@@ -36,6 +36,7 @@ grep -q 'plugins/cheap-dev-workers/README.md' "$ROOT_DIR/README.md" \
 # --- Claude Code agents auto-discovered from agents/ ---
 for agent in repo-explorer evidence-collector log-summarizer; do
   [ -f "$PLUGIN_DIR/agents/$agent.md" ] || fail "agents/$agent.md is missing"
+  [ -f "$PLUGIN_DIR/antigravity-agents/$agent.md" ] || fail "antigravity-agents/$agent.md is missing"
   [ -f "$PLUGIN_DIR/codex-agents/$agent.toml" ] || fail "codex-agents/$agent.toml is missing"
 done
 [ ! -e "$PLUGIN_DIR/agents/verifier.md" ] || fail "legacy Claude verifier still ships"
@@ -44,7 +45,7 @@ done
 [ ! -e "$PLUGIN_DIR/codex-agents/check-runner.toml" ] || fail "retired Codex check-runner still ships"
 
 # --- plugin-local scripts are internal helpers, not lifecycle entry points ---
-for script in install-codex-agents.sh uninstall-codex-agents.sh sanitize-log.sh; do
+for script in install-antigravity-agents.sh uninstall-antigravity-agents.sh install-codex-agents.sh uninstall-codex-agents.sh sanitize-log.sh; do
   path="$PLUGIN_DIR/scripts/$script"
   [ -f "$path" ] || fail "scripts/$script is missing"
   [ -x "$path" ] || fail "scripts/$script is not executable"

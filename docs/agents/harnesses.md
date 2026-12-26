@@ -152,7 +152,14 @@ Verified with `agy plugin validate` on 1.6.3: Antigravity ignores any custom
 `agents` path field in `plugin.json` and always loads `agents/*.md` expecting
 `tools:` as a YAML `[]string` of Antigravity tool names (`read_file`,
 `grep_search`, `run_command`), which conflicts with Claude Code / Copilot CLI's
-`tools: Read, Grep, Glob` comma-separated string at the same path.
+`tools: Read, Grep, Glob` comma-separated string at the same path. Instead,
+`scripts/setup.sh --plugin cheap-dev-workers --runtime antigravity` (and
+`upgrade.sh` / `uninstall.sh`) syncs `antigravity-agents/*.md` into
+`~/.gemini/config/agents/` with `subagent: true` and `mainAgent: false`.
+Verified on Antigravity CLI 1.6.4: `grep_search` and `find_by_name` are not
+exposed (even the built-in `research` subagent uses `read_file` and
+`run_command`), so `antigravity-agents/repo-explorer.md` uses `read_file` and
+`run_command` with prompt-enforced read-only boundaries.
 
 ### Lifecycle Hooks
 

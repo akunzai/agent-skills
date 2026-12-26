@@ -4,23 +4,26 @@
 
 How each runtime loads these roles is in `../../docs/agents/harnesses.md`.
 Claude Code and GitHub Copilot CLI read `agents/` straight from the installed
-plugin, so no runtime-specific copy of the role definitions exists. Codex
-CLI needs copies. From the repository root:
+plugin, so no runtime-specific copy of the role definitions exists. Codex CLI
+and Antigravity CLI need personal copies. From the repository root:
 
 ```bash
 bash scripts/setup.sh --plugin cheap-dev-workers
 ```
 
 Select the runtime in the interactive installer; scripts and CI may use
-`--runtime copilot --yes`. Selecting Copilot leaves Codex agents untouched.
-Selecting Codex copies `codex-agents/*.toml` into `~/.codex/agents/` (personal
-scope only — this plugin does not install into a project's `.codex/agents/`).
+`--runtime copilot --yes` or `--runtime antigravity --yes`. Selecting Copilot
+leaves Codex and Antigravity agents untouched. Selecting Codex copies
+`codex-agents/*.toml` into `~/.codex/agents/`. Selecting Antigravity copies
+`antigravity-agents/*.md` into `~/.gemini/config/agents/` (personal scope only —
+this plugin does not install a root `plugin.json` for `agy` because `agy`
+expects a different `agents/*.md` schema at the same path).
 
 ## Worker Role sources
 
-`roles/` is the authority. `agents/*.md` and `codex-agents/*.toml` are
-projections of it and must never be hand-edited: the runtimes and the
-installers read those fixed paths, so they stay committed, but
+`roles/` is the authority. `agents/*.md`, `antigravity-agents/*.md`, and
+`codex-agents/*.toml` are projections of it and must never be hand-edited: the
+runtimes and the installers read those fixed paths, so they stay committed, but
 `scripts/render-roles.sh --check` fails the moment they stop matching
 `roles/`.
 
@@ -126,20 +129,24 @@ plugin-local scripts are internal post-action helpers.
 
 ## Model choice
 
-Claude, Codex, and Copilot role definitions leave model and reasoning effort
-unset. Callers request the cheapest available model capable of each bounded
-task and the lowest sufficient effort, starting routine work at `low`, when the
-runtime supports per-dispatch selection. Otherwise the runtime inherits its
-parent or configured defaults. Skills name no provider or model, so targets can
-change without coupling workflow instructions.
+Claude, Codex, Copilot, and Antigravity CLI role definitions leave model and
+reasoning effort unset. Callers request the cheapest available model capable of
+each bounded task and the lowest sufficient effort, starting routine work at
+`low`, when the runtime supports per-dispatch selection. Otherwise the runtime
+inherits its parent or configured defaults. Skills name no provider or model, so
+targets can change without coupling workflow instructions.
 
-The `agents/*.md` and `codex-agents/*.toml` definitions carry the same hard
-rules and instructions in each runtime's native format. Both are rendered from
-`roles/`, so they cannot be kept in sync by hand — edit the source and
-re-render. A role's single `capability` becomes the `tools:` frontmatter and
-the `sandbox_mode` together, with no runtime-specific tool list. Read-only roles
-carry `tools: Read, Grep, Glob` or `tools: Read`, avoiding unsupported
-`permissionMode` fields that trigger warnings under Claude Code.
+The `agents/*.md`, `antigravity-agents/*.md`, and `codex-agents/*.toml`
+definitions carry the same hard rules and instructions in each runtime's native
+format. All three are rendered from `roles/`, so they cannot be kept in sync by
+hand — edit the source and re-render. A role's single `capability` becomes the
+`tools:` frontmatter and the `sandbox_mode` together, with no runtime-specific
+tool list. Read-only roles carry `tools: Read, Grep, Glob` or `tools: Read` in
+Claude format (and the equivalent YAML tool list in Antigravity format with
+`subagent: true` and `mainAgent: false`, except `repo-explorer` uses
+`read_file` and `run_command` with prompt-enforced read-only boundaries
+because `agy` 1.6.4 does not expose dedicated grep/glob tools), avoiding
+unsupported `permissionMode` fields that trigger warnings under Claude Code.
 
 Claude plugin subagents do not support `hooks` or `permissionMode`, so a
 `read+exec` role's Bash mutation boundary is prompt-enforced. The primary

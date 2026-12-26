@@ -48,10 +48,13 @@ function emit(rt, line) {
 
 BEGIN {
   tools["read"] = "Read"
+  agy_tools["read"] = "read_file"
   sandbox["read"] = "read-only"
   tools["read+search"] = "Read, Grep, Glob"
+  agy_tools["read+search"] = "read_file,run_command"
   sandbox["read+search"] = "read-only"
   tools["read+exec"] = "Bash, Read"
+  agy_tools["read+exec"] = "run_command,read_file"
   sandbox["read+exec"] = "workspace-write"
   ndc = 0; ndx = 0; nbc = 0; nbx = 0
   inblock = 0; pending_entry = 0; capability = ""; curid = ""
@@ -181,6 +184,19 @@ END {
   printf("---\n\n") > outmd
   for (i = 1; i <= nbc; i++) printf("%s\n", bc[i]) > outmd
   close(outmd)
+
+  printf("---\n") > outagy
+  printf("name: %s\n", role) > outagy
+  printf("description: >-\n") > outagy
+  for (i = 1; i <= ndc; i++) printf("  %s\n", dc[i]) > outagy
+  printf("subagent: true\n") > outagy
+  printf("mainAgent: false\n") > outagy
+  printf("tools:\n") > outagy
+  n_at = split(agy_tools[capability], at_list, ",")
+  for (i = 1; i <= n_at; i++) printf("  - %s\n", at_list[i]) > outagy
+  printf("---\n\n") > outagy
+  for (i = 1; i <= nbc; i++) printf("%s\n", bc[i]) > outagy
+  close(outagy)
 
   printf("name = \"%s\"\n", role) > outtoml
   printf("description = \"%s\"\n", dx[1]) > outtoml
