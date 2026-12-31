@@ -167,18 +167,70 @@ marketplace manifest.
 
 ### Install
 
-Plugins are installed and managed via the lifecycle scripts or native runtime commands.
+`spoken-tts` and `reply-language-guard` can be installed directly with native
+runtime commands on all four runtimes, and `cheap-dev-workers` can use native
+commands on Claude Code and GitHub Copilot CLI. Use `scripts/setup.sh` for
+`cheap-dev-workers` on Codex CLI and Antigravity CLI (personal-agent sync) and
+for `codexbar-quota-handoff` on every runtime (CodexBar host integration).
 
 <details>
-<summary>Extra setup for <code>codexbar-quota-handoff</code> and <code>cheap-dev-workers</code>, upgrading, and uninstalling</summary>
+<summary>Claude Code</summary>
 
-Codex upgrades its marketplace snapshot as a unit (`codex plugin
-marketplace upgrade akunzai-agent-skills`) because its CLI does not expose a
-per-plugin update command.
+```bash
+claude plugin marketplace add akunzai/agent-skills
+claude plugin install <plugin>@akunzai-agent-skills
+```
 
-The plugins need extra setup that native commands skip — host integration
-for `codexbar-quota-handoff`, Codex personal-agent sync for
-`cheap-dev-workers` — so install them from a clone of this repository:
+Use for `spoken-tts`, `reply-language-guard`, and `cheap-dev-workers`.
+
+</details>
+
+<details>
+<summary>Codex CLI</summary>
+
+```bash
+codex plugin marketplace add akunzai/agent-skills
+codex plugin add <plugin>@akunzai-agent-skills
+```
+
+Use for `spoken-tts` and `reply-language-guard` (`cheap-dev-workers` and
+`codexbar-quota-handoff` use `scripts/setup.sh`). Codex upgrades its
+marketplace snapshot as a unit (`codex plugin marketplace upgrade
+akunzai-agent-skills`) because its CLI does not expose a per-plugin update
+command.
+
+</details>
+
+<details>
+<summary>Antigravity CLI (<code>agy</code>)</summary>
+
+```bash
+agy plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/<plugin>
+```
+
+Use for `spoken-tts` and `reply-language-guard` (`cheap-dev-workers` and
+`codexbar-quota-handoff` use `scripts/setup.sh`).
+
+</details>
+
+<details>
+<summary>GitHub Copilot CLI</summary>
+
+```bash
+copilot plugin marketplace add akunzai/agent-skills
+copilot plugin install <plugin>@akunzai-agent-skills
+```
+
+Use for `spoken-tts`, `reply-language-guard`, and `cheap-dev-workers`.
+
+</details>
+
+<details>
+<summary>Extra setup, upgrading, and uninstalling (<code>scripts/setup.sh</code>)</summary>
+
+The plugins that need extra setup — host integration for
+`codexbar-quota-handoff`, personal-agent sync for `cheap-dev-workers` on Codex
+CLI and Antigravity CLI — must be installed from a clone of this repository:
 
 ```bash
 bash scripts/setup.sh --plugin codexbar-quota-handoff

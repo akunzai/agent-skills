@@ -52,12 +52,9 @@ Claude Code, Codex, and Copilot):
 bash scripts/setup.sh --plugin reply-language-guard
 ```
 
-Or enable `reply-language-guard` from this marketplace in Claude Code or
-Copilot. Codex uses `.agents/plugins/marketplace.json`. Antigravity CLI:
-
-```bash
-agy plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/reply-language-guard
-```
+Or install directly with native commands for Claude Code, Codex CLI,
+Antigravity CLI, or GitHub Copilot CLI — see the
+[repository README](../../README.md#plugins).
 
 ## Tuning
 
