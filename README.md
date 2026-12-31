@@ -167,18 +167,61 @@ marketplace manifest.
 
 ### Install
 
-Plugins are installed and managed via the lifecycle scripts or native runtime commands.
+Add this marketplace once, then install plugins from your harness's UI (on
+Antigravity CLI, install by plugin URL). Only `codexbar-quota-handoff` (all
+runtimes) and `cheap-dev-workers` (Codex CLI and Antigravity CLI) need extra
+setup via `scripts/setup.sh`.
 
 <details>
-<summary>Extra setup for <code>codexbar-quota-handoff</code> and <code>cheap-dev-workers</code>, upgrading, and uninstalling</summary>
+<summary>Claude Code</summary>
 
-Codex upgrades its marketplace snapshot as a unit (`codex plugin
-marketplace upgrade akunzai-agent-skills`) because its CLI does not expose a
-per-plugin update command.
+```bash
+claude plugin marketplace add akunzai/agent-skills
+```
 
-The plugins need extra setup that native commands skip — host integration
-for `codexbar-quota-handoff`, Codex personal-agent sync for
-`cheap-dev-workers` — so install them from a clone of this repository:
+Then install plugins from `/plugin`.
+
+</details>
+
+<details>
+<summary>Codex CLI</summary>
+
+```bash
+codex plugin marketplace add akunzai/agent-skills
+```
+
+Then install plugins from Codex. Codex upgrades its marketplace snapshot as a
+unit (`codex plugin marketplace upgrade akunzai-agent-skills`) because its CLI
+does not expose a per-plugin update command.
+
+</details>
+
+<details>
+<summary>Antigravity CLI (<code>agy</code>)</summary>
+
+No marketplace; install directly by plugin URL:
+
+```bash
+agy plugin install https://github.com/akunzai/agent-skills/tree/main/plugins/<plugin>
+```
+
+</details>
+
+<details>
+<summary>GitHub Copilot CLI</summary>
+
+```bash
+copilot plugin marketplace add akunzai/agent-skills
+```
+
+Then install plugins from `/plugin`.
+
+</details>
+
+<details>
+<summary>Extra setup, upgrading, and uninstalling (<code>scripts/setup.sh</code>)</summary>
+
+From a clone of this repository:
 
 ```bash
 bash scripts/setup.sh --plugin codexbar-quota-handoff

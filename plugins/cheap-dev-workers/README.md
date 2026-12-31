@@ -39,6 +39,10 @@ From the repository root, run the shared lifecycle manager:
 bash scripts/setup.sh --plugin cheap-dev-workers
 ```
 
+Claude Code and GitHub Copilot CLI can also install directly with native
+commands — see the [repository README](../../README.md#plugins). Codex CLI and
+Antigravity CLI require `scripts/setup.sh` to sync personal agent definitions.
+
 The interactive setup detects Antigravity CLI, Claude Code, Codex CLI, and
 GitHub Copilot CLI, then shows whether the plugin is already installed. Copilot
 reads the shared `.claude-plugin` manifests and never touches Codex or
