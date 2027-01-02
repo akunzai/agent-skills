@@ -82,6 +82,18 @@ and a transcript is not a place a secret can be taken back from — the
 remedy is rotation, paid by whoever owns the credential. This applies to
 every `.env` line, not only the ones that look secret.
 
+### Local hostnames without editing hosts
+
+When local verification needs named hostnames (multi-service TLS, SSO, or
+reverse proxies), prefer `*.localhost` (RFC 6761 §6.3) over `.local` or
+custom `/etc/hosts` entries so developers on locked-down machines do not
+need admin privileges to edit the hosts file. When containers are
+involved, keep three caveats in mind: inter-container calls still need
+Compose `networks.<net>.aliases`, container-to-host callbacks need
+`extra_hosts: ["<name>.localhost:host-gateway"]`, and `curl 7.85+`
+resolves `*.localhost` to loopback even inside containers (ignoring DNS
+and Compose aliases).
+
 ### Shared secrets
 
 When developers and CI need the same secret, give it one store both
